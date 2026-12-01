@@ -10,7 +10,8 @@ When building applications with Claude, understanding the complete request lifec
 
 ### The Five-Step Request Flow
 
-Every interaction with Claude follows a predictable pattern with five distinct phases: request to server → request to Anthropic API → model processing → response to server → and response to client.
+Every interaction with Claude follows a predictable pattern with five distinct phases:`
+request to server → request to Anthropic API → model processing → response to server → and response to client.`
 
 ![Five Step Request Flow - Step 1](images/five_step_request_flow1.png)
 
@@ -35,7 +36,7 @@ Every request must include these essential fields:
 
 ### Inside Claude's Processing
 
-Once Anthropic receives your request, Claude processes it through four main stages: tokenization → embedding → contextualization → and generation.
+Once Anthropic receives your request, Claude processes it through four main stages: `tokenization → embedding → contextualization → generation`.
 
 **Tokenization**
 
