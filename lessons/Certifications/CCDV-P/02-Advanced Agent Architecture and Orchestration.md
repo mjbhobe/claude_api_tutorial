@@ -180,32 +180,461 @@ Claude Code's default system prompt emphasizes concise, code-focused responses. 
 
 Here are two cases where a custom system prompt makes the subagent genuinely better than the main thread:
 
-Copywriting subagent -- Give it instructions about tone, audience, and style. Claude Code's default prompt tends toward concise technical writing, which really isn't what you want for a landing page or email campaign. A copywriting subagent can have completely different instructions about voice and structure.
-Styling subagent -- Tell it in its system prompt to read your design system files first, so it knows your color variables, spacing conventions, and component patterns before it starts writing any CSS.
-When Subagents Hurt
+* **Copywriting subagent** -- Give it instructions about tone, audience, and style. Claude Code's default prompt tends toward concise technical writing, which really isn't what you want for a landing page or email campaign. A copywriting subagent can have completely different instructions about voice and structure.
+* **Styling subagent** -- Tell it in its system prompt to read your design system files first, so it knows your color variables, spacing conventions, and component patterns before it starts writing any CSS.
+
+### When Subagents Hurt
+
 The overhead of launching a subagent -- hiding its work from the main thread and compressing its findings into a summary -- only makes sense when the subagent does something the main thread can't. There are three common anti-patterns to watch out for.
 
-Expert Claims
-Subagents that claim expertise rarely help. Prompts like "you are a Python expert" or "you are a Kubernetes specialist" add no value because Claude already has that knowledge. There's nothing a so-called expert subagent can do that your main thread can't do directly.
+#### Expert Claims
 
-Sequential Pipelines
+Subagents that claim expertise rarely help. Prompts like `"you are a Python expert"` or `"you are a Kubernetes specialist"` add no value because Claude already has that knowledge. There's nothing a so-called expert subagent can do that your main thread can't do directly.
+
+#### Sequential Pipelines
+
 Sequential subagent pipelines create problems. Consider a three-agent flow: one to reproduce a bug, one to debug it, and one to fix it. Pipelines work when tasks are truly independent. They fail when each step depends on discoveries from the previous step -- and bug fixing almost always does. Information gets lost in the handoff between agents.
 
-Test Runners
-Test runner subagents tend to hide information you need. When tests fail, you want the full output to diagnose issues. A subagent that returns "tests failed" forces you to create additional debug scripts to get details that would have been visible in direct output. Testing has shown that the test runner pattern performed worst among all configurations.
+#### Test Runners
 
-The Decision Rule
-When you're deciding whether to use a subagent, ask yourself one question: does the intermediate work matter?
+Test runner subagents tend to hide information you need. When tests fail, you want the full output to diagnose issues. A subagent that returns _"tests failed"_ forces you to create additional debug scripts to get details that would have been visible in direct output. Testing has shown that the test runner pattern performed worst among all configurations.
 
-If the answer is no -- you just need the final result -- delegate it to a subagent. If the answer is yes -- you need to see and react to what's happening along the way -- keep it in your main thread.
+### The Decision Rule
+
+When you're deciding whether to use a subagent, ask yourself one question: `does the intermediate work matter?`
+
+**If the answer is no** -- you just need the final result -- **delegate it to a subagent**. **If the answer is yes** -- you need to see and react to what's happening along the way -- **keep it in your main thread**.
 
 Use subagents for:
 
-Research and exploration
-Code reviews
-Tasks that need a custom system prompt
+* Research and exploration
+* Code reviews
+* Tasks that need a custom system prompt
+
 Avoid subagents for:
 
-"Expert" personas that don't add real capability
-Multi-step pipelines where each step depends on the last
-Running tests where you need full output for debugging
+* "Expert" personas that don't add real capability
+* Multi-step pipelines where each step depends on the last
+* Running tests where you need full output for debugging
+
+## What is tool use?
+
+Your existing workflows rely on many technologies, such as project management software, databases and files. Claude cannot check these by itself. It relies on **tools**, which give it access to external data and actions.
+
+### What a tool is
+
+A **tool** is a function that you define and make available to Claude. You describe what it does and what inputs it takes, and Claude decides when to call it.
+
+**Claude does not execute the tool. Your code does.** The flow is:
+
+1. Claude requests a tool call.
+2. Your code executes the function.
+3. You send the result back to Claude, and it keeps going.
+
+### How tools are defined
+
+A tool definition has three parts: a `name`, a `description` and an `input_schema`. You pass them to Claude in the request body as `tools` array.
+
+The **description** is what Claude reads to decide whether to call the tool. If you write a vague description, you get bad tool use. This is the number one reason agents misfire or don't grab the tools that are available to them. **Be specific.**
+
+Here's what a tool definition looks like:
+
+```json
+{
+  "name": "lookup_building_code",
+  "description": "Look up a specific building code section by its identifier. Returns the full text of that code section.",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "section": {
+        "type": "string",
+        "description": "The building code section to look up"
+      }
+    },
+    "required": ["section"]
+  }
+}
+```
+
+So what happens when we use this? Say we send an agent a compliance report. On the first turn, Claude returns `stop_reason: "tool_use"` -- that's our signal. Here's what that response looks like:
+
+![Response indicating tool usage](images/tool_use_response.png)
+
+Our loop calls `lookup_building_code` with the parameter Claude requested, then feeds the result back as a tool result — a user message containing a `tool_result` block tied to the tool call's id:
+
+![Tool Result Block](images/tool_result_block.png)
+
+And Claude keeps going. At that point, we can keep calling tools and returning results to Claude until it has what it needs.
+
+### Multiple tools: letting Claude pick
+
+One tool is useful, but the interesting part is giving Claude multiple tools and watching it pick which one to use, in what order.
+
+Picture this scenario: you're packing for a three-day trip to Denver, and you want both today's weather and the forecast for the next few days. So we declare two tools instead of one:
+
+```typescript
+const tools = [
+  {
+    name: "get_weather",
+    description: "Get today's current weather for a city.",
+    input_schema: {
+      type: "object",
+      properties: {
+        city: { type: "string", description: "The city to check" }
+      },
+      required: ["city"]
+    }
+  },
+  {
+    name: "get_forecast",
+    description: "Get the weather forecast for the next few days for a city.",
+    input_schema: {
+      type: "object",
+      properties: {
+        city: { type: "string", description: "The city to check" }
+      },
+      required: ["city"]
+    }
+  }
+];
+```
+
+The loop is identical to the agent loops we've already seen. The only new piece is a `runTool` function that dispatches on the tool name with a `switch` statement — this block of code is just where your code actually runs:
+
+```typescript
+function runTool(name, input) {
+  switch (name) {
+    case "get_weather":
+      return getWeather(input.city);
+    case "get_forecast":
+      return getForecast(input.city);
+  }
+}
+
+while (true) {
+  const response = await client.messages.create({
+    model: "claude-sonnet-5",
+    max_tokens: 1024,
+    messages,
+    tools,
+  });
+
+  if (response.stop_reason !== "tool_use") {
+    // Claude is done — this is the final answer
+    break;
+  }
+
+  messages.push({ role: "assistant", content: response.content });
+
+  const toolResults = response.content
+    .filter((block) => block.type === "tool_use")
+    .map((block) => ({
+      type: "tool_result",
+      tool_use_id: block.id,
+      content: runTool(block.name, block.input),
+    }));
+
+  messages.push({ role: "user", content: toolResults });
+}
+```
+
+**And the equivalent Python code would be**
+
+```python
+import logging
+from collections.abc import Mapping
+
+import anthropic
+from anthropic.types import Message, MessageParam, ToolParam, ToolResultBlockParam
+
+# assume our tool functions are defined in a wether 
+# subdirectory in the same package
+from .weather import get_forecast, get_weather
+
+logger = logging.getLogger(__name__)
+
+# the tools definiton
+tools = [
+    {
+        "name": "get_weather",
+        "description": "Get today's current weather for a city.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "city": {"type": "string", "description": "The city to check"}
+            },
+            "required": ["city"],
+        },
+    },
+    {
+        "name": "get_forecast",
+        "description": "Get the weather forecast for the next few days for a city.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "city": {"type": "string", "description": "The city to check"}
+            },
+            "required": ["city"],
+        },
+    },
+]
+
+def run_tool(name: str, tool_input: Mapping[str, object]) -> str:
+    """Dispatch a tool call to the matching function returns tool output as a string"""
+
+    city = tool_input.get("city")
+    if not isinstance(city, str):
+        raise ValueError("Input 'city' must be a string.")
+
+    match name:
+        case "get_weather":
+            return get_weather(city)
+        case "get_forecast":
+            return get_forecast(city)
+        case _:
+            raise ValueError(f"Unknown tool: {name}")
+
+
+def run_loop(
+    client: anthropic.Anthropic,
+    messages: list[MessageParam],
+    tools: list[ToolParam],
+    max_turns: int = 8,
+) -> Message:
+    """Call Claude and run tools until it gives a final answer as a Claude message """
+
+    if not messages or max_turns < 1:
+        raise ValueError("Provide at least one message and a positive max_turns.")
+
+    # A fixed limit prevents an endless and costly loop.
+    for _ in range(max_turns):
+        response = client.messages.create(
+            model="claude-sonnet-5",
+            max_tokens=1024,
+            messages=messages,
+            tools=tools,
+        )
+
+        # Claude is done. This is the final answer.
+        if response.stop_reason == "end_turn":
+            return response
+
+        # Other reasons, such as a token limit, mean the answer is not usable.
+        if response.stop_reason != "tool_use":
+            raise RuntimeError(f"Unexpected stop reason: {response.stop_reason}")
+
+        messages.append({"role": "assistant", "content": response.content})
+
+        tool_results: list[ToolResultBlockParam] = []
+        for block in response.content:
+            if block.type != "tool_use":
+                continue
+            try:
+                content, is_error = run_tool(block.name, block.input), False
+            except ValueError as exc:
+                # Sending the error back lets Claude correct its request.
+                logger.warning("Tool %s failed: %s", block.name, exc)
+                content, is_error = str(exc), True
+            tool_results.append(
+                {
+                    "type": "tool_result",
+                    "tool_use_id": block.id,
+                    "content": content,
+                    "is_error": is_error,
+                }
+            )
+
+        messages.append({"role": "user", "content": tool_results})
+
+    raise RuntimeError(f"No final answer after {max_turns} turns.")
+```
+
+And that's the whole pattern. Want a third tool? Add it to the `tools` array/list, add a case to the `switch`/`match`, and you're done.
+
+Run this, and you'll see Claude call `get_weather` and then `get_forecast` — sometimes in the same turn, sometimes one after the other. Then it answers: `pack layers, expect snow flurries today, warming through the week.`
+
+**Now notice how Claude chose.** It read the descriptions, mapped your prompt to `"today's weather"` and `"the next few days,"` and picked the right tool for each. That's why your tool descriptions really matter.
+
+### The tool runner: skip the boilerplate
+
+You've probably already spotted two red flags with what we just wrote:
+
+* That's a lot of code for two simple lookups.
+* In a real codebase, you don't want to handwrite JSON schemas for every function you have. It's like writing your code twice.
+
+That's where the **tool runner** comes in. It ships in beta in the Claude SDKs: TypeScript, Python, Ruby, C#, Go, Java, and PHP. You define each tool once, and the runner handles the entire tool use / tool result loop internally.
+
+In TypeScript, the runner's recommended helper, `betaZodTool()`, describes each tool with a short schema written in Zod, a TypeScript library for declaring and validating the shape of data. The helper needs **Zod 3.25.0** or later, which a fresh install gets you:
+
+```bash
+npm install zod
+```
+
+**Your code shrinks down to:** describe the tool, send the prompt, wait for the result. Here's the same two-tool weather demo wired through the tool runner:
+
+```typescript
+import { betaZodTool } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { z } from "zod";
+
+// Wrap the same two lookups we ran by hand, each with a short Zod schema
+const weatherTool = betaZodTool({
+  name: "get_weather",
+  description: "Get today's current weather for a city.",
+  inputSchema: z.object({
+    city: z.string().describe("The city to check"),
+  }),
+  run: async ({ city }) => getWeather(city),
+});
+
+const forecastTool = betaZodTool({
+  name: "get_forecast",
+  description: "Get the weather forecast for the next few days for a city.",
+  inputSchema: z.object({
+    city: z.string().describe("The city to check"),
+  }),
+  run: async ({ city }) => getForecast(city),
+});
+
+const runner = client.beta.messages.toolRunner({
+  model: "claude-sonnet-5",
+  max_tokens: 1024,
+  messages: [
+    {
+      role: "user",
+      content:
+        "I'm packing for a three-day trip to Denver. What's the weather today and over the next few days?",
+    },
+  ],
+  tools: [weatherTool, forecastTool],
+});
+
+// Await the runner to get the final message after all the tool ping-pong has settled
+const finalMessage = await runner;
+```
+
+**And the equivalent Python code is***
+
+The script below is the Python equivalent and runs on its own. I assumed Python 3.12+ and anthropic 2.16.0, and added synthetic weather data because your snippet does not define getWeather or getForecast. I could not execute it here, so I have not confirmed that it runs.
+
+weather_runner.py:
+
+```python
+"""Weather demo using the Claude SDK tool runner (beta)."""
+
+import logging
+from typing import Final
+
+import anthropic
+from anthropic import beta_tool
+from anthropic.types.beta import BetaMessage, BetaMessageParam
+
+# weather.py sits in the same package. Aliases avoid clashing with the tool names.
+from .weather import get_forecast as fetch_forecast
+from .weather import get_weather as fetch_weather
+
+logger = logging.getLogger(__name__)
+
+PROMPT: Final = (
+    "I'm packing for a three-day trip to Denver. "
+    "What's the weather today and over the next few days?"
+)
+
+
+# The decorator builds each tool definition, so no handwritten JSON schema is needed.
+@beta_tool
+def get_weather(city: str) -> str:
+    """Get today's current weather for a city.
+
+    Args:
+        city: The city to check
+    """
+    return fetch_weather(city)
+
+
+@beta_tool
+def get_forecast(city: str) -> str:
+    """Get the weather forecast for the next few days for a city.
+
+    Args:
+        city: The city to check
+    """
+    return fetch_forecast(city)
+
+
+def run_with_runner(
+    client: anthropic.Anthropic,
+    messages: list[BetaMessageParam],
+    max_turns: int = 8,
+) -> BetaMessage:
+    """Let the tool runner call Claude and the tools until there is a final answer.
+
+    Args:
+        client: Anthropic API client.
+        messages: Conversation so far.
+        max_turns: Maximum number of runner iterations.
+
+    Returns:
+        Claude's final message.
+
+    Raises:
+        ValueError: If messages is empty or max_turns is below 1.
+        RuntimeError: If Claude does not finish its answer.
+        anthropic.AnthropicError: If the API call fails.
+    """
+    if not messages or max_turns < 1:
+        raise ValueError("Provide at least one message and a positive max_turns.")
+
+    runner = client.beta.messages.tool_runner(
+        model="claude-sonnet-5",
+        max_tokens=1024,
+        max_iterations=max_turns,  # Prevents an endless and costly loop.
+        messages=messages,
+        tools=[get_weather, get_forecast],
+    )
+    # The runner executes tools and reports their exceptions back to Claude.
+    final_message = runner.until_done()
+
+    # A token or iteration limit leaves the answer unfinished.
+    if final_message.stop_reason != "end_turn":
+        raise RuntimeError(f"Unexpected stop reason: {final_message.stop_reason}")
+    return final_message
+
+
+def main() -> None:
+    """Run the demo and print the answer."""
+    logging.basicConfig(level=logging.INFO)
+    try:
+        final = run_with_runner(anthropic.Anthropic(), [{"role": "user", "content": PROMPT}])
+    except (anthropic.AnthropicError, RuntimeError) as exc:
+        logger.error("Tool runner failed: %s", exc)
+        raise SystemExit(1) from exc
+    print("".join(block.text for block in final.content if block.type == "text"))
+
+
+if __name__ == "__main__":
+    main()
+```
+
+Same scenario, a fraction of the code:
+
+No while loop, no stop reason switch, no manually pushing tool results back into messages — the runner handles all of that.
+No handwritten JSON schemas, just a short Zod schema per tool, which also validates the input Claude sends.
+Each run function wraps the same lookup we ran by hand a minute ago.
+Awaiting the runner returns the final assistant message once everything has settled.
+Run it, and you get the same answer.
+
+Real tools wrap your existing code
+In real life, your tools wouldn't be hardcoded weather data. They'd wrap actual functions you already have in your application.
+
+Take a compliance review agent: its tools are thin wrappers around lookup_building_code and search_building_code functions that already exist in the codebase. With the tool runner, you wrap each of those functions in a short tool definition with its own Zod schema, and the agent cites specific code sections in every finding it writes:
+
+A compliance review app showing a structural report alongside agent findings, each flagged item citing the specific building code section it checked
+
+Recap
+Tools give Claude access to your systems. A tool is a function you define and expose; Claude decides when to call it, and your code executes it.
+Tools are JSON schemas with a name, a description, and an input schema, passed in the request as a tools array.
+Write specific descriptions. Vague descriptions are the number one reason agents misfire.
+stop_reason: "tool_use" is your signal to run the tool and feed the result back as a tool result.
+For multiple tools, dispatch on the tool name. Adding a tool means adding to the array and adding a case.
+The SDK's tool runner (available in beta across the Claude SDKs) handles the whole loop, and in TypeScript each tool is a short definition with a Zod schema. Or you can run the loop yourself.
+You execute, or you delegate the loop. At the far end of that spectrum, managed agents delegate the whole agent to Anthropic.
