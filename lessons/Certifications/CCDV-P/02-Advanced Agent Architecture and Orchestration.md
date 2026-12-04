@@ -975,13 +975,7 @@ If you don't know why that happens, it's easy to feel that the model is attempti
 
 It's a warm-up - just take a guess.
 
-**Quick check*
-*
-When an AI chat model answers your question, where does the answer come from?
-1. It looks it up on the web each time
-2. It memorized it during training
-3. It reads whatever is in the conversation
-4. Some mix, depending on the question
+![Where do answers come from?](images/where_answers_come_from.png)
 
 **Correct Ans: 4** All three happen. The lesson goes through them in that order: knowledge from training, whatever you put into the conversation, and what the model looks up on its own.
 
@@ -991,60 +985,66 @@ Models sometimes just... know things. That `built-in knowledge is called paramet
 
 Nobody set out to build an encyclopedia, but the facts that LLMs can recite from memory emerged as a side-effect of learning to predict text.
 
-Where parametric memory runs out
+**Where parametric memory runs out**
 
 Parametric memory is better at some things than others. Below are sentences a model is in the process of writing by predicting the most likely next word. Click to reveal the next couple of words in each sentence, and then decide for yourself whether or not the model produced correct information.
 
-Exercise: across six domains, reveal Claude's hidden reply tokens one at a time and judge whether its completion is correct, teaching how parametric memory predicts likely answers from training.
-Token prediction
-history
-science
-cinema
-programming
-policy
-creative
-Who was the first president of the United States?
-The
-first
-president
-of
-the
-United
-States
-of
-America
-was
+**Exercise:** across six domains, reveal Claude's hidden reply tokens one at a time and judge whether its completion is correct, teaching how parametric memory predicts likely answers from training.
 
-reveal
-0 / 6 judged
+<div class="md-tabs">
+  <input type="radio" name="claude-prediction-test" id="tab-claude-prediction-test-one" checked>
+  <label for="tab-claude-prediction-test-one">History</label>
+  <input type="radio" name="claude-prediction-test" id="tab-claude-prediction-test-two">
+  <label for="tab-claude-prediction-test-two">Science</label>
+  <input type="radio" name="claude-prediction-test" id="tab-claude-prediction-test-three">
+  <label for="tab-claude-prediction-test-three">Programming</label>
+  <div class="tab-panel">
+    <p><img src="images/claude-prediction-test-history.png" style="width: 100%;"/></p>
+  </div>
+  <div class="tab-panel">
+    <p><img src="images/claude-prediction-test-science.png" style="width: 100%;"/></p>
+  </div>
+  <div class="tab-panel">
+    <p><img src="images/claude-prediction-test-programming.png" style="width: 100%;"/></p>
+  </div>
+</div>
 
-Adding context
+**Adding context**
+
 Take a look at a question Claude can't answer from training alone.
 
 In this widget, if we tweak our question by providing additional context, the task gets noticeably easier for the model.
 
-Exercise: for three workplace examples, with no context, a pasted fact, and an attached document, the learner predicts whether Claude will answer correctly, then watches the reply stream in with feedback. It teaches how adding context changes what a model can answer.
-Predict the reply
-Without context
-Contrived context
-Authentic context
-What's the guest wifi password at our Lakeside office?
-Will the model get this right?
-yes
-no
-not sure
-0 / 3 predicted
+<div class="md-tabs">
+  <input type="radio" name="claude-adding-context" id="tab-claude-adding-context-one" checked>
+  <label for="tab-claude-adding-context-one">No Context</label>
+  <input type="radio" name="claude-adding-context" id="tab-claude-adding-context-two">
+  <label for="tab-claude-adding-context-two">Contrived Context</label>
+  <input type="radio" name="claude-adding-context" id="tab-claude-adding-context-three">
+  <label for="tab-claude-adding-context-three">Authentic Context</label>
+  <div class="tab-panel">
+    <p><img src="images/claude-adding-context-no-context.png" style="width: 100%;"/></p>
+  </div>
+  <div class="tab-panel">
+    <p><img src="images/claude-adding-context-contrived-context.png" style="width: 100%;"/></p>
+  </div>
+  <div class="tab-panel">
+    <p><img src="images/claude-adding-context-authentic-context.png" style="width: 100%;"/></p>
+  </div>
+</div>
 
 If you've ever attached something to a chat with Claude, you already have some intuition here. The approach of giving the model everything it could possibly need is called context stuffing. Context stuffing generally works, but it comes up against some constraints.
 
-The context window
-A language model's context has a maximum size. At the time of writing, current flagship Claude models can hold up to a million tokens.
+### The context window
 
-That's about three copies of Moby-Dick. So how does anyone ever run out of room?
+A language model's context has a maximum size. At the time of writing, current flagship Claude models can hold up to a million tokens. That's about three copies of Moby-Dick 😮. So how does anyone ever run out of room?
 
 In the early days of AI chat, hitting the limit meant starting over. You may have reached this limit yourself at some point with a chat interface in 2024 or 2025. And yet when it happens, you know you've written way less than a novel or three - most of us just aren't that chatty. So where did your million tokens go? Let's explore.
 
-Filling the window
+**Filling the window**
+
+# <-- Continue from here -->
+
 Drive a normal chat interaction and watch your context window fill. To keep this example digestible, we'll imagine a model with a much smaller context window of only 1,000 tokens.
 
 Simulation: the learner sends scripted chat turns about a gardening question into a small context window, watching a token bar fill with system prompt, messages, and tool results until the last reply can't fit, showing how overhead crowds out typed content.
@@ -1237,3 +1237,110 @@ You know that every turn re-sends the whole window, and you can be intentional a
 You understand that compaction is a summarization technique that can make the window feel infinite, but may drop details.
 You can explain how written memory survives between sessions.
 You can look at a Claude reply and make some guesses about how the prepended context may have shaped it.
+
+## Sharing Skills
+
+Skills become much more valuable when they're shared across a team or organization. This video covers the three main distribution methods — **repository commits, plugins, and enterprise managed settings** — and explains how to configure custom subagents to use skills. You'll learn which approach fits which scenario and how to handle an important gotcha: subagents don't inherit skills automatically.
+
+### Key takeaways
+
+* **Project skills** in `.claude/skills` are shared automatically through Git — anyone who clones the repo gets them
+* **Plugins** let you distribute skills across repositories via marketplaces for broader community use
+* **Enterprise managed settings** deploy skills organization-wide with the highest priority, ideal for mandatory standards and compliance
+* **Subagents don't see the skills you've already invoked**. If they have the Skill tool, they can still find and invoke skills
+* Built-in agents (like Explore and Plan) don't preload skills. Only custom subagents can list skills to load at startup, in their skills field
+
+Skills become much more valuable when they're shared. A PR review skill that only you use is helpful, but that same skill shared across your entire team standardizes code review and creates a consistent experience across your organization. Let's look at the different ways you can distribute skills.
+
+### Committing Skills to Your Repository
+
+The simplest sharing method is committing skills directly to your repository. Place them in .claude/skills, and anyone who clones the repo gets those skills automatically — no extra installation needed.
+
+When you push updates, everyone gets them on the next pull. This approach works well for:
+
+* Team coding standards
+* Project-specific workflows
+* Skills that reference your codebase structure
+
+The `.claude` directory contains your agents, hooks, skills, and settings — all version-controlled and shared with the team through normal Git workflows.
+
+### Distributing Skills Through Plugins
+
+Plugins are a way to extend Claude Code with custom functionality designed to be shared across teams and projects. In your plugin project, create a skills directory that follows a similar file structure to the `.claude` directory — each skill gets its own folder with a `SKILL.md` file inside.
+
+After you distribute your plugin to a marketplace, other users can discover and install it into Claude Code for themselves.
+
+![Claude Code Discover plugins, a searchable list of plugins from claude-plugins-official with install counts](images/claude-code-discover-plugins.png)
+
+This approach is best when your skills aren't too project-specific and can be useful to community members beyond your immediate team.
+
+### Enterprise Deployment Through Managed Settings
+
+Administrators can deploy skills organization-wide through managed settings. Each skill goes in `.claude/skills/` inside the managed settings directory on each machine, for example, `/etc/claude-code/.claude/skills/` on Linux. Enterprise skills take the highest priority: they override personal and project skills with the same name.
+
+![managed-settings.json with telemetry environment variables, two company announcements, and a strictKnownMarketplaces list](images/managed-settings-json.png)
+
+Managed settings also control plugins. For example, `strictKnownMarketplaces` limits which marketplaces people can add and install plugins from. The screenshot above includes an `npm` entry, which matches nothing, so this example uses a `url` entry instead:
+
+```json
+"strictKnownMarketplaces": [
+  {
+    "source": "github",
+    "repo": "acme-corp/approved-plugins"
+  },
+  {
+    "source": "url",
+    "url": "https://plugins.example.com/marketplace.json"
+  }
+]
+```
+
+Enterprise deployment is the right choice for mandatory standards, security requirements, compliance workflows, and coding practices that must be consistent across the organization. The keyword here is "must."
+
+### Skills and Subagents
+
+Here's something that surprises people: a subagent doesn't see the skills you've already invoked. When you delegate a task to a subagent, it starts with a fresh, clean context, unless it's a fork, which starts with a copy of your conversation. A subagent that starts fresh can still find and invoke skills through the Skill tool, as long as it has that tool.
+
+There are important distinctions to understand:
+
+* **Built-in agents** (like Explore and Plan) don't preload skills
+* **Custom subagents** you define can preload the skills you list in their `skills` field. If you give one a `tools` list, keep `Skill` in it so the subagent can still invoke unlisted skills
+* **Preloaded skills** are loaded in full when the subagent starts, not on demand like in the main conversation
+
+To create a custom subagent with skills, add an agent markdown file in `.claude/agents`. You can write the file yourself or ask Claude to create it for you. If `.claude/agents` didn't exist when your session started, restart Claude Code to load the new subagent. The screenshot below shows the `/agents` wizard, which was removed in Claude Code v2.1.198.
+
+![Claude Code new agent prompt, typed text starting "I want you to review the frontend for any issues with accessibility"](images/claude-code-new-agent-prompt.png)
+
+The agent file's `skills` field lists which skills to load. Here's what the frontmatter looks like:
+
+```yaml
+---
+name: frontend-security-accessibility-reviewer
+description: "Use this agent when you need to review frontend code for accessibility..."
+tools: Bash, Glob, Grep, Read, WebFetch, WebSearch, Skill...
+model: sonnet
+color: blue
+skills: accessibility-audit, performance-check
+---
+```
+
+When you delegate to this subagent, it has both skills loaded and applies them to every review. First make sure the skills exist in your .claude/skills directory, then either create a new subagent or add the skills field to an existing agent's markdown file.
+
+This pattern works really well when:
+
+* You want isolated task delegation with specific expertise
+* Different subagents need different skills (frontend reviewer vs. backend reviewer)
+* You want to enforce standards in delegated work without relying on prompts
+
+### Lesson reflection
+
+* Which sharing method (repository, plugin, enterprise) makes the most sense for the skills you've been thinking about building?
+* Do you have workflows where custom subagents with specific skills would improve consistency in delegated work?
+
+### What's next
+
+In the final lesson, you'll learn how to troubleshoot common skill issues — from skills that don't trigger, to priority conflicts, to runtime errors — with a practical checklist you can reference anytime.
+
+## Validating Skills for Plugins
+
+# << -- TODO -- >>
