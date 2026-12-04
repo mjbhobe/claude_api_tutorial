@@ -46,12 +46,12 @@ Claude first breaks your input text into smaller chunks called tokens. These can
 
 **Embedding**
 
-Each token gets converted into an embedding - a long list of numbers that represents all possible meanings of that word. Think of embeddings as numerical definitions that capture semantic relationships.
+Each token gets converted into an embedding - a long list of numbers that represents all possible meanings of that word. Think of embeddings as numerical definitions that capture semantic (_semantic = 'meaning' or 'similar in meaning'_) relationships.
 
 Words often have different meanings. For example, consider the following examples:
 
 1. Bank
-    * "She sat by the river**bank** and watched the water flow."
+    * "She sat by the river **bank** and watched the water flow."
     * "I need to deposit this cheque at the **bank** before 3 PM."
     * "The pilot had to **bank** the aircraft sharply to avoid the storm."
 2. Interest
@@ -63,7 +63,7 @@ Words often have different meanings. For example, consider the following example
     * "She deserves **credit** for closing that deal."
     * "His **credit** score dropped after the missed EMI payment."
 
-Same word, different meanings! You and I can see it clearly. A model needs to "figure" this out by adjusting the embedding, which is where the next step comes in.
+Same word, different meanings! You and I can see it clearly. A model needs to _"figure"_ this out by adjusting the embedding, which is where the next step comes in.
 
 **Contextualization**
 
@@ -89,6 +89,67 @@ After each token, Claude checks several conditions to decide whether to continue
 
 ![Stops Generation](images/stops_generation.png)
 
+Here is an example of the kind of output Claude could generate. This example uses synthetic data, and all its figures are illustrative. 
+
+Suppose you ask for a loan summary with `max_tokens=20`. An abridged response could look like this:
+
+```json
+{
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "Ms. Kavitha Raman has applied for a home loan of ₹38,65,000 over"
+    }
+  ],
+  "stop_reason": "max_tokens",
+  "stop_sequence": null,
+  "usage": {"input_tokens": 187, "output_tokens": 20}
+}
+```
+
+Notice that the `content.text` attribute is _cut-off_ mid completion. Here is an example of the kind of response Claude could generate with a `"stop_sequence" : "</note>"`.
+
+```json
+{
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "<note>\nApplicant: Ms. Kavitha Raman\nHome loan requested: ₹38,65,000\nProperty value: ₹52,40,000\nLoan-to-value ratio: 73.76%\nRecommendation: Forward for credit review.\n"
+    }
+  ],
+  "stop_reason": "stop_sequence",
+  "stop_sequence": "</note>",
+  "usage": {"input_tokens": 214, "output_tokens": 71}
+}
+```
+
+**NOTE:** `context.text` (i.e. the generated output) itself _does NOT include_ the stop sequence `</note>`. It _starts_ with the `<note>` start sequence though. 
+
+Finally, this is an example of a possible Claude response with `{"stop_reason" : "end_turn"}` (i.e. Claude has generated complete response from its end)
+
+```json
+{
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "The loan-to-value ratio for Ms. Kavitha Raman's home loan of ₹38,65,000 against a property valued at ₹52,40,000 is 73.76%."
+    }
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {"input_tokens": 96, "output_tokens": 48}
+}
+```
+
+> ![Note]
+> If you define stop sequences but Claude finishes without producing any of them, you also receive `end_turn`. Your code should therefore check `stop_reason` and not assume that a configured stop sequence fired.
+
 **The API Response**
 
 When generation completes, the API sends back a structured response containing:
@@ -96,6 +157,8 @@ When generation completes, the API sends back a structured response containing:
 * Message - The generated text
 * Usage - Count of input and output tokens
 * Stop Reason - Why generation ended
+
+This is already shown in the 3 output examples above.
 
 ![Five Step Request Flow - Step 4](images/five_step_request_flow4.png)
 
@@ -112,7 +175,11 @@ Understanding this flow helps you:
 * Handle different stop reasons in your application logic
 * Debug issues by understanding where they might occur in the pipeline
 
-## Getting an API Key
+## Making requests
+
+Making your first request to the Anthropic API is straightforward once you understand the basic setup and structure. This guide walks through the essential steps to get Claude responding to your prompts using Python.
+
+### Getting an API Key
 
 Navigate to Claude Console [https://platform.claude.com/dashboard](https://platform.claude.com/dashboard) → `Get API Key` button → create new key → save to `.env` file.
 
@@ -121,10 +188,6 @@ ANTHROPIC_API_KEY="your-api-key-here"
 ```
 
 This approach keeps your API key out of your code and prevents accidentally committing it to version control. Always add `.env` to your `.gitignore` file, so git ignores it!
-
-## Making requests
-
-Making your first request to the Anthropic API is straightforward once you understand the basic setup and structure. This guide walks through the essential steps to get Claude responding to your prompts using Python.
 
 ### Setting Up Your Environment
 
