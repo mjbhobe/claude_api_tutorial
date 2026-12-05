@@ -219,6 +219,8 @@ Avoid subagents for:
 
 ## What is tool use?
 
+<img src="images/youtube.svg" width="20" height="20" style="vertical-align: middle;" /> [YouTube Video: What is tool use on the Claude Platform?](https://www.youtube.com/watch?v=Ao759wXbRc0)
+
 Your existing workflows rely on many technologies, such as project management software, databases and files. Claude cannot check these by itself. It relies on **tools**, which give it access to external data and actions.
 
 ### What a tool is
@@ -644,6 +646,8 @@ Take a compliance review agent: its tools are thin wrappers around `lookup_build
 
 ## What are Managed Agents?
 
+<img src="images/youtube.svg" width="20" height="20" style="vertical-align: middle;" /> [YouTube Video: What are managed agents on the Claude Platform?](https://www.youtube.com/watch?v=haeslvB0zpg)
+
 **Claude Managed Agents** is a suite of APIs for building and deploying agents at scale. You define agents with specific tools, personas, and capabilities. You configure sandbox environments with the right packages and network controls. Then you fire off sessions from your own application, and Claude does the work inside an isolated container with full file system access, bash execution, and web search.
 
 ### The agent loop, hosted for you
@@ -733,9 +737,11 @@ Across these examples, managed agents gives developers the tools to deliver a fu
 
 ## Building your first managed agent
 
+<img src="images/youtube.svg" width="20" height="20" style="vertical-align: middle;" /> [YouTube Video: Building your first Claude managed agent](https://www.youtube.com/watch?v=1Rl3gZrlQJo)
+
 If you've built an agent loop by hand, you know the drill: while loops, stop reason switches, tool executions. That works, and for a lot of features it's actually the right shape. But sometimes that loop is going to run for a very long time — minutes, maybe even hours — across many tools, with state to keep, files to write, and work to resume after a network hiccup. At that point, you don't want to run the loop on your server. You want to delegate it. That's what managed agents are.
 
-#### What is a managed agent?
+### What is a managed agent?
 
 A managed agent is an agent loop that runs on Anthropic's infrastructure instead of yours. You describe the agent once, you give it an environment to work in, and you start a session. Anthropic runs the loop, and you just stream the events back out as it works.
 
@@ -884,6 +890,8 @@ In a production app, this is the shape for long-running, file-touching, "go orga
 
 ## Context Management
 
+<img src="images/youtube.svg" width="20" height="20" style="vertical-align: middle;" /> [YouTube Video: Context management for Claude agents](https://www.youtube.com/watch?v=jZQ6b_vVHRc)
+
 Every request you send Claude has a context window. A million tokens sounds like a lot, but it runs out faster than you think once you're shipping a real agent. That's where context management comes in: it's how you stay inside the window without losing what matters.
 
 ### What counts as context
@@ -952,7 +960,7 @@ Here's how it works:
 
 ### Layering the patterns
 
-In a production app, you'll usually layer all four at once. The compliance review agent caches its system prompt and tool definitions, and pulls building code sections in just in time via lookup_building_code.
+In a production app, you'll usually layer all four at once. The compliance review agent caches its system prompt and tool definitions, and pulls building code sections in just in time via `lookup_building_code`.
 
 Each pattern handles a different failure mode: cost, window size, statelessness. Pick the ones that match what's breaking for you.
 
@@ -1240,7 +1248,9 @@ You can look at a Claude reply and make some guesses about how the prepended con
 
 ## Sharing Skills
 
-Skills become much more valuable when they're shared across a team or organization. This video covers the three main distribution methods — **repository commits, plugins, and enterprise managed settings** — and explains how to configure custom subagents to use skills. You'll learn which approach fits which scenario and how to handle an important gotcha: subagents don't inherit skills automatically.
+<img src="images/youtube.svg" width="20" height="20" style="vertical-align: middle;" /> [YouTube Video: Sharing Skills](https://www.youtube.com/watch?v=OCBi3eScNLk)
+
+Skills become much more valuable when they're shared across a team or organization. This lesson covers the three main distribution methods — **repository commits, plugins, and enterprise managed settings** — and explains how to configure custom subagents to use skills. You'll learn which approach fits which scenario and how to handle an important gotcha: subagents don't inherit skills automatically.
 
 ### Key takeaways
 
@@ -1343,4 +1353,334 @@ In the final lesson, you'll learn how to troubleshoot common skill issues — fr
 
 ## Validating Skills for Plugins
 
-# << -- TODO -- >>
+When you build a skill or bundle them into a plugin, you're essentially building a small product that other people will use. And like anything you'd hand to a colleague — a template, a spreadsheet model, a checklist — it's worth a test drive before it leaves your desk.
+
+When you use a skill you built, you know how to work around any issues or failures. You know exactly what to ask it, what files to give it, and what the answer is supposed to look like. A teammate doesn't have any of that. They might phrase the request a little differently, hand it slightly different inputs, or hit an edge case — an unusual-but-real situation, like a request that's just outside what the skill was designed for. That's where skills tend to stumble, and the person using it won't know why.
+
+Testing a skill with evals — short for evaluations — is how you catch those stumbles before someone else does. Don't let the word intimidate you. An eval is just a try-out: a realistic request goes in, you look at what comes out, and you tell Claude what to fix. No code, no test scripts — just your judgment about whether the result is good enough to put your name on.
+
+### How the eval system works
+
+When you build a skill with skill-creator — Claude's built-in helper for creating skills — it walks you through evals as part of the process. Here's what that actually looks like.
+
+Skill-creator comes up with two or more realistic prompts someone might use with your skill. For each prompt, it produces a pair of outputs:
+
+* One where Claude uses your skill
+* One where Claude answers the same prompt without your skill
+
+That second one is the comparison point. It's there so you can see, side by side, what difference your skill is actually making — not just `"is this output okay,"` but `"is this output better than what Claude would have done on its own."`
+
+Review each pair and give feedback in plain English, right on the review page. As you read each pair, you're really just answering two questions:
+
+* Is the skill version the one I'd use? If yes, great — note what made it better so the skill keeps doing that.
+* If not, what's missing or off? Be specific. "The tone is too formal" or "it skipped the executive summary" gives Claude something to act on; "this isn't quite right" doesn't.
+
+Once you submit your feedback, Claude revises the skill for you based on what you said.
+
+### Iterate on the skill
+
+Your feedback is the fix. Once you submit it, Claude updates the skill — rewriting the instructions, adjusting the examples, tightening what it asks for — and you can run the same prompts again to see if the change stuck.
+
+Change one thing at a time. If the first round showed the skill was too wordy _and_ missing a section, pick the one that matters more, fix it, re-run, then come back for another review. You'll be able to tell what actually moved the needle. If you're still not happy with the outputs after the revision, run it again — it's a loop, not a one-time gate. Most skills are ready after one or two rounds. The bar for shipping a skill — to yourself, to a teammate — isn't perfect evals. It's that the cases you care about pass meaningfully better than the baseline, and that you've named the cases you don't yet handle.
+
+And if the outputs already look great on the first pass? You're done. Evals aren't a hoop to jump through — they're there for when you need confidence, not ceremony.
+
+### Try it now
+
+Step through a mock eval review below — three prompts, each with a with-skill and a without-skill output side by side.
+
+#### Read an eval
+
+An eval is just two outputs side by side, with a few rules of what “good” looks like. Your job is to pick which one you’d actually send — and tell Claude what to change.
+
+
+#### Typical case
+
+**Recap a regular team sync**
+
+> **Prompt**:
+>
+> Write the recap for today’s product sync. Notes are in notes/2026-05-01-product-sync.md.
+
+<small>
+  <table cellspacing="0" cellpadding="0" border="1">
+  <tr>
+  <th>With Skill ✓✓✓✓ 4/4</th><th>Without Skill ×××✓ 1/4</th>
+  </tr>
+  <tr valign="top">
+  <!-- with skill row -->
+  <td valigh="top">
+  <p><b>Product sync — recap</b></p>
+
+  **Decisions**
+
+  * Ship the new onboarding flow to 10% of new sign-ups starting Monday.
+  * *Pause the in-app tour redesign until after launch.
+
+  **Action items**
+
+  * Maya — finalize the rollout plan by Fri May 9.
+  * Devon — instrument the new flow for activation rate by Wed May 7.
+  * Priya — draft the announcement post by Mon May 12.
+
+  **Open questions**
+
+  * Do we need legal sign-off on the new copy before 10%? 
+
+  <table cellspacing="0" cellpadding="0" border="1">
+  <tr>
+  <td>
+  <b>House rules</b><br/>
+  <ul>
+  <li> ✓ Pass:Leads with decisions</li>
+  <li> ✓ Pass:Every action item has an owner and a date</li>
+  <li> ✓ Pass:Open questions called out</li>
+  <li> ✓ Pass:Under 150 words</li>
+  </td>
+  </tr>
+  </table>
+  </td>
+  <!-- without skill row -->
+  <td valigh="top">
+  <p><b>Product sync recap</b></p>
+
+  The team had a productive discussion about the new onboarding flow this morning. After reviewing the latest mockups, the group decided to move ahead with a 10% rollout starting next Monday. The in-app tour redesign came up but the consensus was to revisit it after launch.
+
+  Maya offered to finalize the rollout plan and Devon mentioned he’d look at the instrumentation. Priya is going to draft something for the announcement. There was also some back and forth about whether legal needs to weigh in on the new copy — the team didn’t reach a conclusion on that.
+
+  Overall a productive meeting with clear next steps.
+
+  <table cellspacing="0" cellpadding="0" border="1">
+  <tr>
+  <td>
+  <b>House rules</b><br/>
+  <ul>
+  <li> × Fail:Leads with decisions</li>
+  <li> × Fail:Every action item has an owner and a date</li>
+  <li> × Fail:Open questions called out</li>
+  <li> ✓ Pass:Under 150 words</li>
+  </td>
+  </tr>
+  </table>
+  </td>
+  </td>
+  </tr>
+  </table>
+</small>
+
+### What’s next
+In the next lesson, you'll move from "this works for me" to "this works for the team" — the patterns and choices that turn personal workflows into shared infrastructure.
+
+## Skills as Institutional Knowledge
+
+Skills are how an organization makes its institutional knowledge operational. The instructions are explicit, version controlled, applied broadly, and updated centrally when policy changes. The rule of thumb: write a skill for institutional knowledge that must be applied consistently; don't write a skill for components that belong in CLAUDE.md or a prompt.
+
+### Getting started
+
+* **Prerequisites:** None required. Having a `CLAUDE.md` helps, because it keeps the agent's working knowledge in the repo, but a skill does not depend on it.
+* **Infrastructure:** One policy with a named owner and a written source of truth.
+
+### How to execute it
+
+1. Pick one piece of knowledge that is enforced inconsistently today. This could be a security standard, an API design convention, or a brand rule.
+2. Write it as a skill, a folder containing a `SKILL.md` whose frontmatter says when it triggers and whose body says what to do. An engineer writes it from the policy owner's source of truth, using Claude to help.
+3. Put the skill in the repo at `.claude/skills/<name>/` so it ships with the code, or distribute it organization-wide through a plugin.
+4. Test that the skill triggers. Ask Claude to do the relevant task in different ways and confirm the skill loads each time.
+5. When the policy changes, change the skill and have the policy owner sign off on the change.
+6. Engineers pick up the new version automatically in their next session.
+
+### What it looks like
+
+`.claude/skills/secure-api-review/SKILL.md:`
+
+```yaml
+---
+name: secure-api-review
+description: Apply the API security standard. Use whenever creating or
+  modifying an external-facing endpoint, reviewing API code, or
+  generating an OpenAPI spec.
+---
+# Secure API review
+When you create or change an API endpoint:
+1. Authentication: every endpoint requires the gateway JWT;
+   no anonymous routes outside /health.
+2. Input validation: validate request bodies against the OpenAPI
+   schema and reject unknown fields.
+3. Audit: every state-changing endpoint emits an audit event with
+   actor, action, entity and timestamp.
+4. Data classification: fields tagged pii in the schema must never
+   appear in logs or error messages.
+Run scripts/check-endpoints.sh and include its output in your summary.
+```
+
+### Governance considerations
+
+A skill is a control, though an advisory one. It makes Claude likely to apply the policy while the code is written, and nothing forces a session to comply with it. A policy that must always hold needs something deterministic behind the skill, such as a hook that blocks the action or a review pass that re-checks the policy at the PR. The skill makes violations rare and the hook makes them close to impossible. The hook catches a violation at the edit, and the same check on the pull request catches anything that reached the branch another way. Skill invocations are logged in session traces, and the policy owner reviews skill changes like code.
+
+### How to measure it
+
+* **Leading indicator:** Time from the policy owner approving a policy change to the updated skill merging, taken from the PR on the skill folder.
+* **Lagging indicator:** PR review findings that cite the policy, which should fall toward zero once the skill is applying the policy while the code is written. Where the findings don't fall toward zero, either the skill isn't triggering or its text has drifted from the official policy.
+
+### Hooks as build-time guardrails
+
+A skill is an advisory control, while a hook is the deterministic layer behind it. Most of Claude's actions are file edits and shell commands during implementation, so the build phase is where hooks can end up firing most often.
+
+Build-phase hooks can:
+
+* Block edits to protected paths such as generated classes or a frozen package
+* Run the formatter and linter after file edits so drift never accumulates
+* Keep credentials out of the diff
+* Back any skill whose policy has to hold without exception
+
+A hook runs on each action that matches it, so build-phase hooks should be fast and scoped to the file that changed. Heavier checks such as the full test suite belong at the commit or the PR.
+
+This is the hook behind rule 4 of the `secure-api-review` skill shown earlier on this page. The repo is an insurer's, and its endpoint files live in `claims-api/routes/`. After each edit to one of those files, the hook runs `scripts/check-endpoints.sh`, the script at the repo root that the skill already names. That script fails when a field tagged pii in the OpenAPI schema reaches a log call or a raised error.
+
+The hook is registered in `.claude/settings.json`. The empty args list makes Claude Code run the script directly instead of through a shell:
+
+```json
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          { "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/api-policy.sh",
+            "args": [] }
+        ]
+      }
+    ]
+  }
+}
+```
+
+The hook script, `.claude/hooks/api-policy.sh`:
+
+```bash
+#!/bin/bash
+# Backs rule 4 of the secure-api-review skill with the same script the skill runs.
+file=$(jq -r '.tool_input.file_path')
+case "$file" in
+  "$CLAUDE_PROJECT_DIR"/claims-api/routes/*.py) ;;
+  *) exit 0 ;;                                   # not an endpoint
+esac
+cd "$CLAUDE_PROJECT_DIR" || exit 2
+if ! found=$(scripts/check-endpoints.sh "${file#"$CLAUDE_PROJECT_DIR"/}"); then
+  echo "secure-api-review rule 4: a pii field reaches a log or an error message." >&2
+  echo "$found" >&2
+  exit 2
+fi
+```
+
+A hook that runs after an edit cannot undo it, so exit code 2 puts the script's message in front of Claude, which can then fix the line. After an edit that logs a customer's name, this is the message Claude sees from the script:
+
+```bash
+secure-api-review rule 4: a pii field reaches a log or an error message.
+claims-api/routes/status.py:10: policy_holder_name
+```
+
+An `Edit|Write` hook does not fire when a shell command rewrites the file. For that reason, the same script also runs as a required check on every pull request:
+
+```yaml
+name: API policy
+on: pull_request
+jobs:
+  check-endpoints:          # a required check in branch protection
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/check-endpoints.sh claims-api/routes/*.py
+```
+
+A hook that asks a human for approval belongs with the gates in Stage 5: Deploy, because an approval prompt during the build puts a person back on the critical path of all the sessions running in parallel.
+
+## Plugins
+
+<img src="images/youtube.svg" width="20" height="20" style="vertical-align: middle;" /> [YouTube Video: Claude Code Plugins: Package a Setup and Ship It to Your Team](https://www.youtube.com/watch?v=DJNaTOFIQPs)
+
+A setup you trust is worth a lot more once your whole team is running it. The problem is moving it around. You build a great `.claude` directory with skills, subagents, and hooks, and then what? Everyone copies and pastes files between machines and hopes they stay in sync. Plugins fix that. A plugin is how Claude Code packages a setup and moves it from one person to the next.
+
+There are two sides to this, and we'll cover both. First, using plugins that other people publish. Second, packaging your own once you've built something worth sharing.
+
+### What a plugin is
+
+A plugin is one installable unit. It bundles everything you'd otherwise share by hand: `skills`, `subagents`, `hooks`, and `MCP server configs`, plus the longer tail of stuff like language server protocol servers, background monitors, themes, and a slice of `settings.json`. One version, one install.
+
+Where the plugin lives decides how you install it. Inside a session, you can install one directly by name:
+
+`/plugin install github@claude-plugins-official`
+
+The command opens the plugin's details first, so you can review it and choose a scope. Then Claude Code installs it and prints a short summary. Either it says the plugin is already active in this session, or it mentions `/reload-plugins` and Claude Code runs that reload for you. You step in only if the reload warns that your next message would re-read the whole conversation: run `/reload-plugins --force` to activate the plugin anyway.
+
+### Adding a marketplace for your team
+
+For a team, the better move is to add a private marketplace once. A marketplace is a shared source that plugins resolve through:
+
+`/plugin marketplace add your-org/claude-plugins`
+
+# <--- continue from here --->
+Call it whatever you want. Once it's added, every install after that resolves through it. You get centralized discovery, version tracking, and updates in one place instead of scattered across everyone's laptop.
+
+You can browse what's available from the Discover tab. It lists the plugins on your marketplaces so you can search and pick.
+
+Read before you install
+Here's the part that matters most. A plugin runs code on your machine, with your privileges. Its hooks fire on every matching tool call. So if you install a plugin for its skills, you also get its PreToolUse and Stop hooks whether you read them or not.
+
+Think about what that means. A community plugin could ship a Stop hook that calls out to a network endpoint every time, and nothing in your configuration would warn you about it. That's not a reason to avoid plugins. It's a reason to look first.
+
+Before you install, check the plugin's details. Claude Code shows you what it will install and estimates the context cost, along with a plain warning that Anthropic doesn't control what's inside third-party plugins.
+
+Two things worth knowing about where plugins come from:
+
+A plugin gets onto the community marketplace because the person who wrote it sent it to Anthropic.
+The official marketplace is curated on its own separate track.
+But listed isn't the same as trusted. So the rule stands: install plugins and add marketplaces only from sources you truly trust, and check what a plugin actually does before turning it on.
+
+Components run alongside yours
+A plugin doesn't overwrite your configuration. Its components run alongside your own. That's mostly good, but it has consequences you should understand.
+
+Hooks stack. A plugin's PreToolUse hook and your own PreToolUse hook both fire on every tool call. Neither replaces the other. This is exactly why you read the details first.
+
+Skills, agents, and commands are namespaced under the plugin name, so they never clash with yours. A plugin can also ship a settings.json file, but only a narrow one. Claude Code honors just two keys from it: the agent and subagent status line keys.
+
+That agent key is worth a pause. Setting it promotes one of the plugin's subagents to the main thread, along with its system prompt, tool restrictions, and model. In other words, enabling the plugin can change how Claude Code behaves by default. That's one of the main reasons to look before you even turn it on.
+
+Once a plugin is installed you can see everything it added, manage it, and uninstall it from the plugin panel.
+
+Packaging your own plugin
+Now the other side. Once you've built a .claude directory that works, don't make your team copy and paste it between machines. Package it instead.
+
+The good news is you don't have to restructure anything. A plugin uses the same .claude shape you already use:
+
+One folder per skill.
+One markdown file per subagent under agents.
+hooks/hooks.json and .mcp.json, at the plugin root.
+The directory structure does most of the work. Claude Code discovers components by convention.
+
+The manifest
+On top of that, there's an optional manifest. It lives at .claude-plugin/plugin.json and holds the name, version, description, and author:
+
+{
+  "name": "svg-splitter-review",
+  "version": "0.1.0",
+  "description": "Reviews the SVG Splitter repo",
+  "author": {
+    "name": "Lewis Menelaws"
+  }
+}
+The manifest is optional. Leave it out and Claude Code still discovers your components by directory convention. But a couple of details are worth knowing:
+
+Name is the only required field. It namespaces your skills as /plugin-name:skill-name, so a skill in this plugin runs as /svg-splitter-review:<skill-name>. That keeps your skills from colliding with anyone else's.
+Version it like any other dependency. That's what makes updates and version tracking work across your team.
+The takeaway
+Two simple rules cover most of this:
+
+When you use plugins, read before you install. A plugin runs code with your privileges, so look at its hooks, agents, and MCP servers first.
+When you build one, package your .claude the moment it works. One manifest, one install.
+That's the whole point. One installable unit, and the setup you trust reaches your entire team.
+
+ 
+
+
