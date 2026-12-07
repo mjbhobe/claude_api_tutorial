@@ -1017,7 +1017,7 @@ Parametric memory is better at some things than others. Below are sentences a mo
   </div>
 </div>
 
-**Adding context**
+### Adding context
 
 Take a look at a question Claude can't answer from training alone.
 
@@ -1049,179 +1049,91 @@ A language model's context has a maximum size. At the time of writing, current f
 
 In the early days of AI chat, hitting the limit meant starting over. You may have reached this limit yourself at some point with a chat interface in 2024 or 2025. And yet when it happens, you know you've written way less than a novel or three - most of us just aren't that chatty. So where did your million tokens go? Let's explore.
 
-**Filling the window**
-
-# <-- Continue from here -->
+#### Filling the window
 
 Drive a normal chat interaction and watch your context window fill. To keep this example digestible, we'll imagine a model with a much smaller context window of only 1,000 tokens.
 
-Simulation: the learner sends scripted chat turns about a gardening question into a small context window, watching a token bar fill with system prompt, messages, and tool results until the last reply can't fit, showing how overhead crowds out typed content.
-A 1,000-token context window
-system prompt + preloaded context
-345 tokens
-345/1,000 tokens
-655 free
-system345
+![Image shows you how the context fills up as conversation progresses](images/claude-filling-context.png)
 
-I want to grow tomatoes in my backyard. Any tips for a beginner?
-Where did the tokens go?
 
-The question you typed was 28 tokens. The system prompt that came before it was 345, and the search result Claude pulled in was 184. In a real product the numbers are bigger, but the proportions are similar, meaning most of what you pay for in a long conversation is context you didn't write.
+> **Where did the tokens go?**
+>
+> The question you typed was 28 tokens. The system prompt that came before it was 345, and the search result Claude pulled in was 184. In a real product the numbers are bigger, but the proportions are similar, meaning most of what you pay for in a long conversation is context you didn't write.
 
-Compaction
-When the context window nears its limit, the app asks Claude to summarize the whole conversation so far, and then that summary replaces the context that was there before.
+### Compaction
+
+**When the context window nears its limit, the app asks Claude to summarize the whole conversation so far**, and then that summary replaces the context that was there before.
 
 Compaction allows you to continue your conversation instead of starting a new one. Here's how it works:
 
-First, the app notices. Instead of sending a request that might overload the context window, the app withholds your next turn and initiates compaction.
-Next, Claude summarizes. The conversation so far is passed to Claude with a prompt like "attached is a conversation between a human and a model. Please produce a summary of everything that has happened so far."
-Finally, the conversation continues from that summary. The summary replaces the conversation history, and then your withheld query from step 1 is passed to Claude for a response.
-Try it: compaction
-Simulation: a full context window blocks Claude's reply until pressing Compact replaces the prior conversation with one short summary, freeing space so the reply completes. It shows how compaction extends a conversation past its limit, though summarizing can lose details.
-The same window, full
-system prompt + preloaded context
-345 tokens
-I want to grow tomatoes in my backyard. Any tips for a beginner?
-28 tokens
-Tomatoes are a great first crop. Start with transplants rather than seeds, give them 6–8 hours of direct sun, and water at the base. Where are you located?
-55 tokens
-When's the best time to plant tomato seeds in zone 7b?
-18 tokens
-tool call
-12 tokens
-web_search("best time plant tomato seeds zone 7b")
-tool result
-184 tokens
-[1] almanac.com: Zone 7b, start seeds indoors 6–8 weeks before last frost. [2] ncsu.edu/extension: Piedmont NC last frost ≈ Apr 10–15. [3] burpee.com: Zone 7 tomato calendar, indoor sow Feb 15.
-For zone 7b, start seeds indoors mid-February to early March, about 6–8 weeks before your last frost (around April 15). Harden them off for a week, then transplant outdoors late April.
-62 tokens
-What about pests? And how often should I water?
-22 tokens
-For pests, watch for hornworms (handpick them) and aphids (spray with water). Water deeply 1–2 inches per week, in the morning, at the base. Mulch helps retain moisture and prevent disease splash. Stake or cage your plants early. Want me to put together a planting calendar for your zone?
-134 tokens
-Yes, a calendar would be great.
-12 tokens
-872/1,000 tokens
-full
-128 free
-system345
-you80
-Claude251
-tool call12
-tool result184
+1. **First, the app notices**. Instead of sending a request that might overload the context window, the app withholds your next turn and initiates compaction.
+2. **Next, Claude summarizes.** The conversation so far is passed to Claude with a prompt like "attached is a conversation between a human and a model. Please produce a summary of everything that has happened so far."
+3. **Finally, the conversation continues from that summary**. The summary replaces the conversation history, and then your withheld query from step 1 is passed to Claude for a response.
 
-Claude's calendar reply needs about 140 tokens, but only 128 remain. The context window is full.
-How well does compaction work?
+> **How well does compaction work?**
+>
+> Early compaction implementations were noticeably lossy - you could sometimes tell that guidance given before the summary hadn't survived it. Compaction prompts and models have both improved since, but it is still a summary, and can still occasionally result in lost details.
 
-Early compaction implementations were noticeably lossy - you could sometimes tell that guidance given before the summary hadn't survived it. Compaction prompts and models have both improved since, but it is still a summary, and can still occasionally result in lost details.
+### Written memory
 
-Written memory
-Memory is how a hard-limited window can feel infinite: Claude writes a note in one conversation, and the notes are added back in at the start of the next.
+**Memory is how a hard-limited window can _feel_ infinite: Claude writes a note in one conversation, and the notes are added back in at the start of the next.**
 
 Think of memory as Claude writing things down, Memento style, and reading them back later: Claude wakes up fully refreshed after a nap and can look around at the memory files it previously wrote for itself. We'll call this written memory, so it doesn't get mixed up with parametric memory.
 
-Compaction is how Claude can continue a single conversation beyond the context limit. Written memory is how Claude keeps important details in context across multiple conversations.
+Compaction is how Claude can continue a single conversation beyond the context limit. **Written memory is how Claude keeps important details in context across multiple conversations.**
 
 Read the sketch left to right. On Tuesday you state a preference and Claude visibly writes it down. Then, on Thursday, in a fresh conversation, Claude hasn't been told the preference again. But the memory note is quietly inserted into context before your first message. This process enables Claude to remember your preferences over time based on the direct feedback you share.
 
-Diagram: A static side-by-side sketch shows a stated preference saved as a memory note in one conversation, then automatically loaded into a fresh conversation's context before the next message, so Claude applies it unprompted.
-Written memory
-Conversation 1 · Tuesday
-Keep updates to my team short and bulleted, please.
-Done. That sounds like a standing preference, so I'm writing it down.
-saved to memory
-memory file "Prefers short, bulleted team updates."
-nap
-Conversation 2 · Thursday
-memory file
-loaded with memory in context
-"Prefers short, bulleted team updates."
-Email this week's update to my team.
-Sent - short and bulleted, the way you like it.
-The memory makes it into future conversations, even in a brand new session without Tuesday's full context.
+![Claude Memory Sketch](images/claude-memory-example.png)
 
-Different Claude products implement memory differently. Claude Code reads CLAUDE.md files throughout a codebase, whereas claude.ai keeps memory in its settings. But even if the location is different, the process is the same: Claude writes important information down, and then a later instance of Claude reads it back at the start of the next conversation.
+**Diagram:** A static side-by-side sketch shows a stated preference saved as a memory note in one conversation, then automatically loaded into a fresh conversation's context before the next message, so Claude applies it unprompted.
 
-A week of memory
+Different Claude products implement memory differently. Claude Code reads `CLAUDE.md` files throughout a codebase, whereas `claude.ai` keeps memory in its settings. But even if the location is different, the process is the same: Claude writes important information down, and then a later instance of Claude reads it back at the start of the next conversation.
+
+#### A week of memory
+
 Five days with the same assistant. Notice what it writes down, and compare that to what it looks up fresh.
 
 Walkthrough: step through five weekdays of sessions with the same assistant, viewing each day's chat alongside its memory file, with new lines marked and unchanged days flagged. It teaches that written memory selectively keeps durable facts while leaving changeable details to be looked up fresh.
-A week of memory
 
-Mon
-1 line
-Tue
-2 lines
-Wed
-2 lines
-Thu
-3 lines
-Fri
-3 lines
-Mon · Session
-I'm coordinating the November leadership summit - about 250 people, working back from a Nov 12 date. Help me get organized?
-Happy to. I'll remember the summit is your main project right now, so you won't have to re-explain it tomorrow.
-memory file · end of Mon
-# Memory
-- Coordinating the November leadership summit (~250 attendees, working back from Nov 12)
-+ new
-1 / 5 days seen
+#### A week of memory
 
-1 session = 1 day here for simplicity. In practice, sessions and days aren't 1:1.
+![Illustration of week's memory](images/weeks-memory.png)
 
-What's worth remembering?
+> **What's worth remembering?**
+>
+> Your project, your preferences, and your working relationships made the cut, but more ephemeral and granular details like the RSVP count and the catering quote did not. Claude can and should look those things up next time they come up, rather than writing them down and hoping they haven't changed.
 
-Your project, your preferences, and your working relationships made the cut, but more ephemeral and granular details like the RSVP count and the catering quote did not. Claude can and should look those things up next time they come up, rather than writing them down and hoping they haven't changed.
+### Prepended context
 
-Prepended context
-Zooming out, a whole lot is added to the context before Claude sees your first token. The widget below shows what prepended context might be added to a conversation with Claude. The exact contents vary from product to product.
+Zooming out, a whole lot is added to the context before Claude sees your first token. The table below shows what Claude sees even before your first prompt arrives - each line adds up to a variable number of tokens, depending on the contents. The exact contents vary from product to product.
 
-Explorer: steps through five blocks of context prepended before a learner's first message to Claude, each showing its author, purpose, and an excerpt, then totals their token count in a summary.
-Before your first message
-~19k tok
+| **What** | **Example** |
+|:--|:--|
+| **System Prompt** (written by Anthropic)<br/> Instructions that define Claude's role, tone, and guardrails inside the app.|<small>`You are Claude. Your goal is to help the user accomplish work tasks. You have access to the user's connected tools, memory, and skills. When the user asks you to take an action, prefer using a tool over describing what you would do …`</small> |
+| **User Preferences** (written by you, in Settings)<br/>Free-text preferences you typed once; the app prepends them to every conversation.|<small>`I prefer concise answers. I'm in the Pacific timezone. Address me by my first name. Don't use emoji. …`</small>|
+| **Tools List** (written by tool & MCP developers)<br/>Definitions for every tool Claude can call in this session — names, descriptions, and what they expect.|<small>`email_send — Send an email on the user's behalf. Needs recipients, a subject, and a body.<br/>calendar_list_events — List events on the user's calendar for a date range.<br/>file_search — Search the user's files by name or content.<br/> messages_read — Read recent messages from a team channel.<br/>wiki_search — Search the team wiki.<br/> …and 30 more …`</small>|
+| **Skill List** (written by skill authors)<br/>Short manifest of available skills; a skill is only read in full later, if Claude thinks the situation calls for one.|<small>`inbox-digest — Summarize unread messages across channels<br/>brand-voice — Apply company style guide to drafts<br/>meeting-prep — Pull agenda, attendees, and recent docs ahead of a meeting<br/>release-notes — Turn a git diff into customer-facing release notes …`</small>|
+| **Written Memory** (written by Claude, in your earlier sessions)<br/> Notes Claude wrote down for itself about you and your work. The memory file from the week above is loaded here, before you type a word.|<small>`# Memory<br> - Coordinating the November leadership summit (~250 attendees, working back from Nov 12)<br/>- Team updates: short and bulleted. Vendor emails: formal, full sentences.<br/>- Sends Dana a recap every Friday; voice: warm, direct, brief …`</small>|
 
-System Prompt
-~9,000 tokens
-written by Anthropic (the app's developers)
+> **Context is re-sent every turn.**
+>
+> Every message you send will re-submit the entire conversation so far, including the prepended context not visible in your chat window. That's why a short question late in a long conversation may cost more than the same question in a fresh one, and why starting a new chat can be the cheapest and fastest way to get an answer.
 
-Instructions that define Claude's role, tone, and guardrails inside the app.
+> **System prompts**
+>
+> Anthropic publishes the system prompts for its Claude apps and updates them as models change. Reading one is a great way to see how much of a product's behavior is written into the prompt rather than trained into the model.
 
-You are Claude. Your goal is to help the user accomplish work tasks. You have access to the user's connected tools, memory, and skills. When the user asks you to take an action, prefer using a tool over describing what you would do …
-1 / 5
+[Read the published system prompts →](https://platform.claude.com/docs/en/release-notes/system-prompts/overview)
 
-An illustrative mock-up of what Claude sees before your first message arrives. Contents and token counts in this diagram are representative, but not byte-accurate to the current state of any specific Claude product.
+### Agentic context
 
-Context is re-sent every turn.
-
-Every message you send will re-submit the entire conversation so far, including the prepended context not visible in your chat window. That's why a short question late in a long conversation may cost more than the same question in a fresh one, and why starting a new chat can be the cheapest and fastest way to get an answer.
-
-System prompts
-
-Anthropic publishes the system prompts for its Claude apps and updates them as models change. Reading one is a great way to see how much of a product's behavior is written into the prompt rather than trained into the model.
-
-Read the published system prompts →
-
-Agentic context
 Now that you know how important context is in augmenting Claude's capabilities, it's important to understand agentic context: when Claude decides to get more context before answering. You saw this happen in the earlier example about tomato plants, where Claude used a search tool rather than answering from parametric memory or the context it already had.
 
-In the following widget, imagine you're Claude. The sidebar displays some info that was quietly inserted into context before the user's message. For each prompt, decide whether to answer from what you already know, or reach outside yourself for more context.
-
-Exercise: role-play Claude, deciding for four user prompts whether to answer directly or call a tool listed in the session's loaded context, then check each choice against what Claude actually did. Teaches agentic context: Claude decides each turn whether to rely on its own knowledge or fetch more, limited to tools actually loaded.
-You are the model
-1 of 4 · 0 / 0 right
-
-Tools
-web_searchSearch the web and return result snippets.
-calendar_list_eventsList events on the user's calendar.
-messages_readRead recent messages from a team channel.
-User prompt
-What's on my calendar tomorrow?
-What do you do?
-Answer directly
-Call a tool
 Claude makes this same decision on every turn, and how readily it reaches for more context depends partly on the effort setting. At higher effort, Claude is more likely to search, read, and check before answering, which usually means a better answer and a bigger context window. At lower effort, Claude is more likely to answer directly. Learn how to choose an effort level in Claude or in Claude Code.
 
-Tracing context
+### Tracing context
+
 Take this example reply from Claude. Each highlighted section was influenced by some of the prepended context. Click a section and identify where you think it came from.
 
 Exercise: tag six highlighted phrases in a sample reply with the prepended context source that likely shaped each one, then reveal grading and explanations. Teaches how hidden context shapes a reply in non-obvious ways.
@@ -1620,12 +1532,12 @@ For a team, the better move is to add a private marketplace once. A marketplace 
 
 `/plugin marketplace add your-org/claude-plugins`
 
-# <--- continue from here --->
 Call it whatever you want. Once it's added, every install after that resolves through it. You get centralized discovery, version tracking, and updates in one place instead of scattered across everyone's laptop.
 
 You can browse what's available from the Discover tab. It lists the plugins on your marketplaces so you can search and pick.
 
-Read before you install
+### Read before you install
+
 Here's the part that matters most. A plugin runs code on your machine, with your privileges. Its hooks fire on every matching tool call. So if you install a plugin for its skills, you also get its PreToolUse and Stop hooks whether you read them or not.
 
 Think about what that means. A community plugin could ship a Stop hook that calls out to a network endpoint every time, and nothing in your configuration would warn you about it. That's not a reason to avoid plugins. It's a reason to look first.
@@ -1634,11 +1546,13 @@ Before you install, check the plugin's details. Claude Code shows you what it wi
 
 Two things worth knowing about where plugins come from:
 
-A plugin gets onto the community marketplace because the person who wrote it sent it to Anthropic.
-The official marketplace is curated on its own separate track.
+* A plugin gets onto the community marketplace because the person who wrote it sent it to Anthropic.
+* The official marketplace is curated on its own separate track.
+
 But listed isn't the same as trusted. So the rule stands: install plugins and add marketplaces only from sources you truly trust, and check what a plugin actually does before turning it on.
 
-Components run alongside yours
+### Components run alongside yours
+
 A plugin doesn't overwrite your configuration. Its components run alongside your own. That's mostly good, but it has consequences you should understand.
 
 Hooks stack. A plugin's PreToolUse hook and your own PreToolUse hook both fire on every tool call. Neither replaces the other. This is exactly why you read the details first.
@@ -1649,19 +1563,23 @@ That agent key is worth a pause. Setting it promotes one of the plugin's subagen
 
 Once a plugin is installed you can see everything it added, manage it, and uninstall it from the plugin panel.
 
-Packaging your own plugin
-Now the other side. Once you've built a .claude directory that works, don't make your team copy and paste it between machines. Package it instead.
+### Packaging your own plugin
 
-The good news is you don't have to restructure anything. A plugin uses the same .claude shape you already use:
+Now the other side. Once you've built a `.claude` directory that works, don't make your team copy and paste it between machines. Package it instead.
 
-One folder per skill.
-One markdown file per subagent under agents.
-hooks/hooks.json and .mcp.json, at the plugin root.
+The good news is you don't have to restructure anything. A plugin uses the same `.claude` shape you already use:
+
+* One folder per skill.
+* One markdown file per subagent under `agents`.
+* `hooks/hooks.json` and `.mcp.json`, at the plugin root.
+
 The directory structure does most of the work. Claude Code discovers components by convention.
 
-The manifest
-On top of that, there's an optional manifest. It lives at .claude-plugin/plugin.json and holds the name, version, description, and author:
+### The manifest
 
+On top of that, there's an optional manifest. It lives at `.claude-plugin/plugin.json` and holds the name, version, description, and author:
+
+```json
 {
   "name": "svg-splitter-review",
   "version": "0.1.0",
@@ -1670,15 +1588,22 @@ On top of that, there's an optional manifest. It lives at .claude-plugin/plugin.
     "name": "Lewis Menelaws"
   }
 }
+```
+
 The manifest is optional. Leave it out and Claude Code still discovers your components by directory convention. But a couple of details are worth knowing:
 
-Name is the only required field. It namespaces your skills as /plugin-name:skill-name, so a skill in this plugin runs as /svg-splitter-review:<skill-name>. That keeps your skills from colliding with anyone else's.
-Version it like any other dependency. That's what makes updates and version tracking work across your team.
-The takeaway
+* Name is the only required field. It namespaces your skills as 
+`/plugin-name:skill-name`, so a skill in this plugin runs as 
+`/svg-splitter-review:<skill-name>`. That keeps your skills from colliding with anyone else's.
+* **Version it like any other dependency.** That's what makes updates and version tracking work across your team.
+
+### The takeaway
+
 Two simple rules cover most of this:
 
-When you use plugins, read before you install. A plugin runs code with your privileges, so look at its hooks, agents, and MCP servers first.
-When you build one, package your .claude the moment it works. One manifest, one install.
+* When you use plugins, read before you install. A plugin runs code with your privileges, so look at its hooks, agents, and MCP servers first.
+* When you build one, package your .claude the moment it works. One manifest, one install.
+
 That's the whole point. One installable unit, and the setup you trust reaches your entire team.
 
  
