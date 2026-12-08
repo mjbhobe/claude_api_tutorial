@@ -37,63 +37,18 @@ Retention is how long conversation content is kept before deletion. Left at the 
 
 Activity feed events and session transcripts reached through the Compliance API follow their own retention model:
 
-# <--- continue from here --->
+* **Activity feed**: six years regardless of the window you set.
+* Remote session transcripts (Cowork sessions started on claude.ai on the web or mobile, which run in the cloud in Anthropic-managed environments, and each run of a Cowork scheduled task in the cloud): six years, unless a member deletes the session sooner.
+* Local session transcripts from Cowork and Claude Code: your custom window when you set a finite one, or six years when you don’t; in organizations with HIPAA readiness enabled, 30 days from capture, even if your custom window is longer.
 
-Activity feed: six years regardless of the window you set.
-Remote session transcripts (Cowork sessions started on claude.ai on the web or mobile, which run in the cloud in Anthropic-managed environments, and each run of a Cowork scheduled task in the cloud): six years, unless a member deletes the session sooner.
-Local session transcripts from Cowork and Claude Code: your custom window when you set a finite one, or six years when you don’t; in organizations with HIPAA readiness enabled, 30 days from capture, even if your custom window is longer.
 Chat, file, and project content follows the window you set, so a short window limits what members keep and what the Compliance API can return.
 
 Retention is an organization-wide setting, so choose it against the data-governance policy your company already has for this class of content, and involve whoever owns that policy, so the number is approved before you set it. If a regulated function needs a shorter window than the rest of your organization would like, the shorter window is what everyone gets, so name that trade-off to the affected teams so they’re aware.
 
-One proposal to bring to that conversation is inference hooks: every prompt from Claude chat, Cowork, and Claude Code goes to a server your security team or their vendor operates for an allow-or-deny decision before Claude answers, so content that shouldn’t reach Claude at all is blocked at the door rather than governed by retention after the fact. The help center’s Inference hooks overview covers what they are and who can turn them on.
+One proposal to bring to that conversation is inference hooks: every prompt from Claude chat, Cowork, and Claude Code goes to a server your security team or their vendor operates for an allow-or-deny decision before Claude answers, so content that shouldn’t reach Claude at all is blocked at the door rather than governed by retention after the fact. The help center’s [Inference hooks overview](https://support.claude.com/en/articles/16059458-inference-hooks-overview) covers what they are and who can turn them on.
 
-The interactive widget below shows how each of these decisions affects your ability to answer questions about your data after the fact.
+### Pluto’s visibility
 
-Simulation: toggle the Compliance API, OpenTelemetry export, and retention window to see which administrative questions about past activity become unanswerable, showing how data sources and retention affect later visibility.
-Switch a source off and watch which questions you can no longer answer.
-
-Audit log
-Who did what, when. Metadata only; its events also come through the Compliance API.
-Always on
-Compliance API
-Chat, Cowork, and Claude Code session content. The Primary Owner enables it; access keys are scoped.
-
-OpenTelemetry export
-How Cowork and Claude Code are running. Current Claude Desktop versions send only Cowork metadata, including members’ emails and folder paths, unless a device setting adds content; on first-party deployments, some older versions send prompts, responses, and tool inputs unless that setting is set to [] (metadata only) on a version that supports it. Claude Code logs prompts only by opt-in.
-
-Retention window
-How far back content still exists. Default: no limit.
-90 days
-6 mo
-No limit
-Who changed the retention setting last quarter, and when?
-
-Audit log
-Answerable
-Was Cowork slow for one group last Tuesday?
-
-OpenTelemetry
-Answerable
-What exactly did Claude say in a member’s chat two days ago?
-
-Compliance API
-Answerable
-A regulator asks for a chat from five months ago.
-
-Retention ≥ 5 mo
-Compliance API
-Answerable
-Legal needs a project file a member uploaded ten months ago.
-
-Retention ≥ 10 mo
-Compliance API
-Answerable
-What did an engineer type into Claude Code last month?
-
-Compliance API
-Answerable
-Pluto’s visibility
 Pluto’s Primary Owner enabled the Compliance API before general rollout and routed it into the security review Pluto already runs, so a named reviewer reads it as part of an existing process. Cowork and Claude Code sessions fall under the Compliance API’s coverage, and their operational telemetry exports to the observability stack that Platform already runs. And because Payments & Trust required a shorter window than the other units would have chosen, the risk owner set the organization-wide retention to that shorter number. The reviewer pulls whatever Pluto must keep past that window into Pluto’s own archive before it’s deleted, because the Compliance API can’t return chats, files, or local session transcripts that retention has removed.
 
 1 · Your decision
@@ -142,3 +97,5 @@ The same rollout plan as a fillable PDF.
 Download
 What’s next
 You can now prove what happened. Whether the rollout is working is a different question with a different answer: the adoption signals your analytics report, read against the rollout objective you set in Lesson 1. The next lesson shows you how to read them, where they can mislead you, and how to set the pace goal that gives your objective a timeline.
+
+# <--- continue from here --->
