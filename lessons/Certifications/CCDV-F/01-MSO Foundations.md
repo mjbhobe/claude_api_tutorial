@@ -30,11 +30,11 @@ This module introduces the model fundamentals and the technical foundations that
 </div>
 
 <div class="jb-tab-panel jb-p2" id="g1-content2">
-<p><strong>The context window: a fixed budget</strong><br/><p>The context window is the total number of tokens the model can take in for a single request. It holds everything at once: the system prompt, the full conversation so far, any documents you inject, every tool result, and the model output. It is a fixed budget with two distinct edge behaviors. A request whose input is already larger than the window is rejected with a validation error before generation begins. A request that fits on input can still reach the ceiling during generation. Current models then stop and return the output generated so far with a model_context_window_exceeded stop reason rather than raising an error. Either way, keeping a long session running requires the application to trim or summarize history before each call. In development, the window rarely fills because test inputs are short. In production, on the other hand, longer inputs and more turns fill the window faster. This is the failure Module 2 explores in detail.</p>
+<p><strong>The context window: a fixed budget</strong><br/><p>The context window is the total number of tokens the model can take in for a single request. It holds everything at once: the system prompt, the full conversation so far, any documents you inject, every tool result, and the model output. It is a fixed budget with two distinct edge behaviors. A request whose input is already larger than the window is rejected with a validation error before generation begins. A request that fits on input can still reach the ceiling during generation. Current models then stop and return the output generated so far with a <code>model_context_window_exceeded</code> stop reason rather than raising an error. Either way, keeping a long session running requires the application to trim or summarize history before each call. In development, the window rarely fills because test inputs are short. In production, on the other hand, longer inputs and more turns fill the window faster. This is the failure Module 2 explores in detail.</p>
 </div>
 
 <div class="jb-tab-panel jb-p3" id="g1-content3">
-<p><strong>Sampling: why the same prompt can give different answers</strong><br/><p>A language model does not pick one fixed next token. At each step it produces a probability distribution over possible next tokens and then samples from it. Settings, such as temperature, shape that distribution: <b>a lower temperature concentrates probability on the most likely tokens and makes output more repeatable, while a higher temperature spreads it out and makes output more varied</b>. Because the choice is sampled rather than fixed, the same prompt run twice can return different wording even when both answers are correct. This is a property of how the model generates. Note that <b>sampling controls are model-dependent</b>: the newest Claude models do not accept non-default sampling parameters. Setting <code>temperature</code>, <code>top_p</code>, or <code>top_k</code> returns a 400 error, and behavior on those models is steered through prompting instead. Even where <code>temperature</code> is accepted, <code>temperature=0</code> makes outputs more repeatable but <i>does not guarantee identical outputs</i> across calls. Confirm current parameter support in the API reference at build time.</p>
+<p><strong>Sampling: why the same prompt can give different answers</strong><br/><p>A language model does not pick one fixed next token. At each step it produces a probability distribution over possible next tokens and then samples from it. Settings, such as <code>temperature</code>, shape that distribution: <b>a lower temperature concentrates probability on the most likely tokens and makes output more repeatable, while a higher temperature spreads it out and makes output more varied</b>. Because the choice is sampled rather than fixed, the same prompt run twice can return different wording even when both answers are correct. This is a property of how the model generates. Note that <b>sampling controls are model-dependent</b>: the newest Claude models do not accept non-default sampling parameters. Setting <code>temperature</code>, <code>top_p</code>, or <code>top_k</code> returns a 400 error, and behavior on those models is steered through prompting instead. Even where <code>temperature</code> is accepted, <code>temperature=0</code> makes outputs more repeatable but <i>does not guarantee identical outputs</i> across calls. Confirm current parameter support in the API reference at build time.</p>
 </div>
 
 <div class="jb-tab-panel jb-p4" id="g1-content4">
@@ -43,6 +43,74 @@ This module introduces the model fundamentals and the technical foundations that
 
 </div>
 </div>
+
+### Code Examples
+
+#### How it used to work?
+
+In older API versions, the code would be something like this:
+
+```python
+# Old pattern: works on Opus 4.6 / Sonnet 4.6 / Haiku 4.5 and earlier,
+# and only under API version 2023-06-01.
+client.messages.create(
+    model="claude-sonnet-4-6",
+    max_tokens=1024,
+    temperature=0.0,   # research
+    messages=[{"role": "user", "content": "Summarize this RBI circular."}],
+)
+```
+
+#### How to do it now?
+
+Omit the parameters and put the intent in the prompt.
+
+**Research (what you used `temperature=0` for)**
+
+Temperature 0 never made answers correct. It only made them more repeatable, and even then results are not fully deterministic at 0.0. Accuracy comes from grounding, so: 
+
+- Tell the model to answer only from the supplied source text and to say `"I do not know"` when the source is silent.
+- Require a fixed output format, such as a JSON schema or a template with named fields, so variation in wording does not matter.
+- Ask for the supporting excerpt next to each claim, so you can check it.
+- Raise `output_config.effort` (low, medium, high, xhigh, max) for harder analysis, as the API reference describes.
+- If you need identical results on reruns, store the first response and reuse it. Do not rely on rerunning the model.
+
+**Idea generation (what you used temperature near 1.0 for)**
+
+Since sampling is now fixed at the default, create variety through the request itself:
+
+- Ask for a set of ideas, for example 15, and require each to differ in a stated way (customer segment, channel, price point).
+- Tell the model to discard obvious ideas first, then list the rest.
+Run several calls in parallel, each with a different angle, and merge the results.
+
+Illustrative example, with an invented scenario:
+
+```python
+ANGLES: tuple[str, ...] = (
+    "first-time borrowers in tier-3 cities",
+    "gig workers with irregular monthly income",
+    "senior citizens holding fixed deposits of Rs 5 lakh to Rs 20 lakh",
+)
+
+def build_idea_prompt(angle: str) -> str:
+    """Builds a prompt that pushes for variety on one angle.
+
+    Why: temperature can no longer be raised, so diversity has to come
+    from the instructions and from running several distinct angles.
+    """
+    return (
+        f"Propose 8 distinct product ideas for a regulated Indian lender "
+        f"targeting {angle}. Each idea must differ from the others in "
+        f"channel, pricing model and risk profile. Skip the first three "
+        f"ideas that come to mind. Flag any idea that needs RBI review."
+    )
+```
+
+Call the API once per angle with a plain request (no sampling fields), then deduplicate the combined list in code or with one more call.
+
+One assumption to revisit. If your research outputs differ across runs mainly in wording, that is cosmetic. If they differ in facts, `temperature 0` would not have fixed that either. Fix it with source grounding and a schema.
+
+
 
 ## Model options and reasoning modes
 
@@ -60,7 +128,7 @@ This module introduces the model fundamentals and the technical foundations that
 <div class="jb-tab-content">
 
 <div class="jb-tab-panel jb-p1" id="g2-content1">
-<p><strong>The Claude Model Family</strong><br/><p>Claude is a family of models that currently spans four tiers: <b>Fable, Opus, Sonnet, and Haiku</b>. Each model represents a different tradeoff across cost, latency, and capability. Sonnet is the balanced default for most production workloads. Haiku is built for speed and cost efficiency on tasks that fit its capability envelope. Opus handles demanding work above the Sonnet envelope, and Fable is the most capable tier, built for the most demanding reasoning, coding, and agentic work where maximum intelligence is the priority. The practical default is to start with Sonnet, move up a tier only when an eval shows the current tier missing your quality bar, and move down to Haiku only when an eval shows the quality drop is acceptable for the task. Confirm the current model lineup and identifiers against platform.claude.com/docs at build time, since the Claude family is evolving.</p>
+<p><strong>The Claude Model Family</strong><br/><p>Claude is a family of models that currently spans four tiers: <b>Fable, Opus, Sonnet, and Haiku</b>. Each model represents a different tradeoff across cost, latency, and capability. <strong><i>Sonnet</i> is the balanced default for most production workloads. <i>Haiku</i> is built for speed and cost efficiency on tasks that fit its capability envelope. <i>Opus</i> handles demanding work above the Sonnet envelope, and <i>Fable</i> is the most capable tier</strong>, built for the most demanding reasoning, coding, and agentic work where maximum intelligence is the priority. The practical default is to start with Sonnet, move up a tier only when an eval shows the current tier missing your quality bar, and move down to Haiku only when an eval shows the quality drop is acceptable for the task. Confirm the current model lineup and identifiers against platform.claude.com/docs at build time, since the Claude family is evolving.</p>
 </div>
 
 <div class="jb-tab-panel jb-p2" id="g2-content2">
