@@ -18,6 +18,7 @@
   border-bottom: 1px solid #393b40;
   padding: 4px 8px 0 8px;
   gap: 4px;
+  flex-wrap: wrap;
 }
 
 /* Hide actual radio inputs */
@@ -29,7 +30,7 @@
 .jb-tab-label {
   padding: 7px 14px;
   cursor: pointer;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 500;
   color: #868a91;
   border-radius: 6px 6px 0 0;
@@ -45,9 +46,16 @@
 }
 
 /* Active Tab Pill (JetBrains Blue Highlight) */
-#tab1:checked ~ .jb-tabs-header label[for="tab1"],
-#tab2:checked ~ .jb-tabs-header label[for="tab2"],
-#tab3:checked ~ .jb-tabs-header label[for="tab3"] {
+.jb-tabs-container > input.jb-r1:checked ~ .jb-tabs-header .jb-l1,
+.jb-tabs-container > input.jb-r2:checked ~ .jb-tabs-header .jb-l2,
+.jb-tabs-container > input.jb-r3:checked ~ .jb-tabs-header .jb-l3,
+.jb-tabs-container > input.jb-r4:checked ~ .jb-tabs-header .jb-l4,
+.jb-tabs-container > input.jb-r5:checked ~ .jb-tabs-header .jb-l5,
+.jb-tabs-container > input.jb-r6:checked ~ .jb-tabs-header .jb-l6,
+.jb-tabs-container > input.jb-r7:checked ~ .jb-tabs-header .jb-l7,
+.jb-tabs-container > input.jb-r8:checked ~ .jb-tabs-header .jb-l8,
+.jb-tabs-container > input.jb-r9:checked ~ .jb-tabs-header .jb-l9,
+.jb-tabs-container > input.jb-r10:checked ~ .jb-tabs-header .jb-l10 {
   background-color: #2b2d30;
   color: #dfe1e5;
   font-weight: 600;
@@ -61,7 +69,7 @@
   display: none;
   padding: 16px 20px;
   color: #bcbec4;
-  font-size: 13.5px;
+  font-size: 15.5px;
   line-height: 1.6;
 }
 
@@ -78,9 +86,16 @@
 }
 
 /* Content Toggling */
-#tab1:checked ~ .jb-tab-content #content1,
-#tab2:checked ~ .jb-tab-content #content2,
-#tab3:checked ~ .jb-tab-content #content3 {
+.jb-tabs-container > input.jb-r1:checked ~ .jb-tab-content > .jb-p1,
+.jb-tabs-container > input.jb-r2:checked ~ .jb-tab-content > .jb-p2,
+.jb-tabs-container > input.jb-r3:checked ~ .jb-tab-content > .jb-p3,
+.jb-tabs-container > input.jb-r4:checked ~ .jb-tab-content > .jb-p4,
+.jb-tabs-container > input.jb-r5:checked ~ .jb-tab-content > .jb-p5,
+.jb-tabs-container > input.jb-r6:checked ~ .jb-tab-content > .jb-p6,
+.jb-tabs-container > input.jb-r7:checked ~ .jb-tab-content > .jb-p7,
+.jb-tabs-container > input.jb-r8:checked ~ .jb-tab-content > .jb-p8,
+.jb-tabs-container > input.jb-r9:checked ~ .jb-tab-content > .jb-p9,
+.jb-tabs-container > input.jb-r10:checked ~ .jb-tab-content > .jb-p10 {
   display: block;
 }
 
