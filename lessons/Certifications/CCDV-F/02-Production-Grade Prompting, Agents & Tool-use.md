@@ -104,8 +104,7 @@ Wrap them with descriptive tag names like `<my_code>` and `<docs>` and the bound
 </div>
 
 <div class="jb-tab-panel jb-p3" id="g1-content3">
-<p><strong>Few-shot Examples</strong><br/><p>Few-shot examples are considered useful because they show rather than just tell. Instead of trying to describe the exact format you want, you provide one correct input-output pair and let Claude infer the pattern. To use this, wrap examples using consistent XML structure, for instance < sample_input > and < ideal_output >, so the boundary between example and prompt is clear. You can use some examples from your highest-scoring evaluation outputs rather than writing them from scratch.</p>
-</div>
+<p><strong>Few-shot Examples</strong><br/><p>Few-shot examples are considered useful because they show rather than just tell. Instead of trying to describe the exact format you want, you provide one correct input-output pair and let Claude infer the pattern. To use this, wrap examples using consistent XML structure, for instance < sample_input > and < ideal_output >, so the boundary between example and prompt is clear. You can use some examples from your highest-scoring evaluation outputs rather than writing them from scratch.</p> </div>
 
 <div class="jb-tab-panel jb-p4" id="g1-content4">
 <p><strong>Output Constraints</strong><br/><p>Output constraints are the last line of defense before Claude’s response reaches your parser. You should specify exactly what you need, including field names, types, length limits, whether to include preamble, and what to do when data is absent. Use structured output features in cases when the format must be machine-readable.</p>
@@ -121,7 +120,7 @@ When a first-pass response misses the mark, the instinct is to add more words to
 Instead, diagnose the problem first, and then re-prompt based on your findings. The failure type tells you which technique is missing:
 
 * **Wrong format:** This is caused due to a missing output constraint. The prompt never specified what shape the result should take.
-Wrong content or scope drift: This is caused due to an underspecified system prompt; the behavioral contract was too vague to hold across conversations.
+* **Wrong content or scope drift:** This is caused due to an under-specified system prompt; the behavioral contract was too vague to hold across conversations.
 * **Correct task but hallucinated structure:** This happens when few-shot examples are needed. Claude cannot infer the exact structure from a description alone.
 * **Good output on simple inputs but breaks on edge cases:** The prompt handles the happy path but has no constraint covering the variant the parser breaks on.
 
