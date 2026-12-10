@@ -44,6 +44,25 @@ This module introduces the model fundamentals and the technical foundations that
 </div>
 </div>
 
+#### Sampling Parameters and what they decide
+
+|Parameter|Value Range|Default Value|How used|
+|:--|:--|:--|:--|
+|`temperature`|0.0 to 1.0. Near 0.0: focused and predictable. Near 1.0: more varied.|1.0| Controls randomness of generated content. Use low values for analysis or classification, such as tagging bank complaints, and high values for drafting campaign ideas.|
+|`top_p`|0 to 1. Low: only the most likely tokens. High: more of the less likely ones.|0.99|Called "nucleus sampling". Keeps the smallest set of top tokens whose combined probability reaches `top_p`, then picks from that set. For advanced use.
+|`top_k`|Whole number, 0 or higher. No documented maximum. Small: few choices. Large: many choices.|Not mentioned|Picks only from the K most likely tokens, which removes very unlikely ones. For advanced use.|
+
+**Illustrative Example**
+
+A model completing `"The loan application is..."` might see: `approved 0.60`, `declined 0.25`, `pending 0.12`, `purple 0.03` as the next possible options.
+
+* `top_k = 2` keeps "approved" and "declined" (the top 2 only).
+* `top_p = 0.90` keeps "approved", "declined" and "pending", because the sum of probabilities of first 3 ~= 0.90 (or closest to 0.90).
+* A low temperature makes "approved" even more likely to be chosen.
+
+> [!Note]
+> As noted above, you can no longer tune these three settings on current Claude models. They work only on older models such as Claude Opus 4.6 and Sonnet 4.6. Newer ones, including Opus 5.5, Sonnet 5.5 and Haiku 5.5, reject non-default values with a "400 error", meaning the request is refused as invalid. If your design relies on temperature 0 for consistent BFSI outputs, change it.
+
 ### Code Examples
 
 #### How it used to work?
@@ -192,15 +211,13 @@ One assumption to revisit. If your research outputs differ across runs mainly in
 </div>
 
 <div class="jb-tab-panel jb-p2" id="g4-content2">
-<p><strong>Synchronous, streaming, and real-time responses</strong><br/><p>A <strong>synchronous</strong> request is the simplest pattern: you send the request and wait for the complete response to come back in one piece, then act on it. That is fine for short responses and backend jobs where no one is waiting. When a response is long or a user is watching, <strong>streaming</streaming> sends the response in pieces as the model generates it. Output appears immediately rather than after a blank-screen wait, and your code reassembles the pieces into the final message. Claude exposes streaming over the same HTTP connection using server-sent events. Module 2 teaches how to consume a stream safely and recover when it is interrupted.</p>
+<p><strong>Synchronous, streaming, and real-time responses</strong><br/><p>A <strong>synchronous</strong> request is the simplest pattern: you send the request and wait for the complete response to come back in one piece, then act on it. That is fine for short responses and backend jobs where no one is waiting. When a response is long or a user is watching, <strong>streaming</strong> sends the response in pieces as the model generates it. Output appears immediately rather than after a blank-screen wait, and your code reassembles the pieces into the final message. Claude exposes streaming over the same HTTP connection using server-sent events. Module 2 teaches how to consume a stream safely and recover when it is interrupted.</p>
 </div>
 
 <div class="jb-tab-panel jb-p3" id="g4-content3">
-<p><strong>Asynchronous patterns for high-volume work</strong><br/><p>Two patterns address high-volume work, and they solve different problems.
-
-The Python SDK exposes an async client (AsyncAnthropic) that uses non-blocking async/await to make API calls without tying up your application thread. In the TypeScript SDK the standard Anthropic client is Promise-based, so you await calls directly. There is no separate async client class. Either way the request still returns in real time, but your application can handle other work while it waits. This is the right pattern when you need concurrency without blocking.
-
-The Message Batches API is a separate pattern for bulk offline workloads. You submit a large set of requests in one call, receive an identifier, and poll for completion. Batch jobs can take up to 24 hours to complete and run at a lower per-token cost in exchange for that latency. This suits offline pipelines, evaluation runs, and bulk jobs where no user is waiting on each result and cost matters more than turnaround time.</p>
+<p><strong>Asynchronous patterns for high-volume work</strong><br/><p>Two patterns address high-volume work, and they solve different problems.</p>
+<p>The Python SDK exposes an async client (AsyncAnthropic) that uses non-blocking async/await to make API calls without tying up your application thread. In the TypeScript SDK the standard Anthropic client is Promise-based, so you await calls directly. There is no separate async client class. Either way the request still returns in real time, but your application can handle other work while it waits. This is the right pattern when you need concurrency without blocking.</p>
+<p>The Message Batches API is a separate pattern for bulk offline workloads. You submit a large set of requests in one call, receive an identifier, and poll for completion. Batch jobs can take up to 24 hours to complete and run at a lower per-token cost in exchange for that latency. This suits offline pipelines, evaluation runs, and bulk jobs where no user is waiting on each result and cost matters more than turnaround time.</p>
 </div>
 
 </div>
