@@ -143,19 +143,20 @@ Constraining generation has costs, and a developer choosing this in production n
 
 * **The first request on a new schema is slower.** The API compiles your schema into a grammar before it can constrain output, and that compilation adds latency on the first call. Compiled grammars are cached for 24 hours from last use, so steady traffic on a stable schema pays the cost once, but a workload that changes schemas constantly pays it repeatedly.
 * **Your input token count rises.** When structured outputs are on, the API adds a system prompt describing the expected format, and that injected prompt is billed like any other input token. The increase is small per call, but it is worth knowing when you are estimating cost at volume.
-* **A guaranteed schema is not a guaranteed success.** Two cases still return output that does not match: a refusal, where the model declines for safety reasons and the response carries stop_reason refusal, and a truncation, where the response hits the max_tokens limit and stops mid-structure with stop_reason max_tokens. Your code still checks stop_reason rather than assuming every response parses.
+* **A guaranteed schema is not a guaranteed success.** Two cases still return output that does not match: a refusal, where the model declines for safety reasons and the response carries `stop_reason` refusal, and a truncation, where the response hits the `max_tokens` limit and stops mid-structure with `{"stop_reason" : "max_tokens"}`. Your code still checks `stop_reason` rather than assuming every response parses.
 * **It does not combine with message prefilling.** JSON outputs and prefilling the assistant message are incompatible, so a pattern that starts the response for Claude and a pattern that constrains the whole response to a schema cannot run on the same request. Pick the one that fits the task.
 
 ### Example: Generating Structured Output
 
 This section shows code snippets of how to extract relevant information from a free-text customer complaints and produce a structured (XML) output. For the complete code listing, follow the link after the snippets below:
 
-We assume you have created a local Python environment for this code:
+We assume you have created a local Python environment for this code, that environment is activated:
 
 1. Install the dependencies & set API key. Use any package manager of your choice to install packages.
 
 ```bash
 pip install anthropic pydantic python-dotenv
+# either export API key or read it from .env file
 export ANTHROPIC_API_KEY="your-key-here"
 ```
 
@@ -191,7 +192,7 @@ Use only facts stated in the complaint. If a value is missing, return null.
 """
 ```
 
-4. Call the API with messages.parse()
+4. Call the API with `messages.parse()`
 
 Passing the model as output_format makes the SDK send the schema and validate the reply.
 
