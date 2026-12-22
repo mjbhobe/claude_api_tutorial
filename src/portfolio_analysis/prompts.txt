@@ -1,0 +1,35 @@
+Background:
+
+I would like to create a Python utility - web-based front-end and related back-end utility functions that analyze my stock portfolio performance. I invest in Indian stocks and can upload muy intial portfolio as a CSV, with the following structure (first line is column heading). 
+
+Stock_Symbol, When_Bought, No_Shares
+RELIANCE.NS, 30-Oct-2016, 55
+TCS.NS, 24-Mar-2005, 45
+... and so on.
+
+
+Assume you can download OHLC hitorical price data using Yahoo Finance! Assume that you have access to a Claude Sonnet LLM + Claude Python API for anaysis & recommendations. All mathematical calculations should be done in pure Python using industry-standard free Python Libraries.
+
+I am a newbie - pretend you are an expert portfolio analyst who can do expert level analysis on stock portfolios (applying all applicable metrics), explain the analysis to a newbie (me) in plain simple English (what a metric measurres, what are the typical thresholds, how to interpret result - what it means etc.).
+
+Objective:
+Improve portfolio performace, beating benchmark. Select stocks of good, stable, well-managed & performant companies that will give good long-term returns and regular dividend payouts. I am nearing retirement and this is one of the sources of regular income I am looking at. Laggards should be rid-off immediately - exchanges for good performing stocks. Favor better performance over diversification.
+
+Questions:
+
+Answer each question one-by-one.
+
+Portfolio Analysis & Re-balancing Strategy
+1. What are the industry-standard metrics you would recommend to analyze the portfolio performance? Explain each metric & interpretation. Over what time window is a portfolio performance usually analyzed?
+2. Against which benchmark will it be compared?
+3. How would you flag which stocks are under-performing, which are "flat" and which are performing well?
+4. How do you judge how balanced the portfolio is?
+5. How would you recommand a balancing strategy for my objectives.
+
+Per-Stock-Analysis
+1. What kind of analysis is done on a per-stock (e.g. RELIANCE.NS) basis to tell if it is performing well, flat, or faring badly. Explain all metrics you use
+2. Would you do a technical & Financial analysis of a stock before deciding? If yes, for which period? What FREE & reliable sources of information would you use?
+3. Explain each metric you will calculate - what it measures, what are the industry-standard threshold values that judge performance.
+4. Would you also do a market sentiment analysis? If yes, what sources would you use?
+5. How would you decide which stock to recommend in place of a stock you recommend I get rid of.
+6. How would you recommend brand-new stock purchases? Assume I can invest max 2.5 Lacs, rest you should manage by selling stocks & buying from proceeds.
