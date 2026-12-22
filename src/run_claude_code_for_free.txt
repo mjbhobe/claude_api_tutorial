@@ -1,0 +1,15 @@
+You can run Claude Code without spending a single cent on LLM costs.
+
+​The trick - Decouple the Claude Code Agent harness and connect it to a Free OpenRouter connection. 
+
+This way, ​you get the best of both worlds — the best coding agent harnessed with a world class open-source model like DeepSeek v4.1 or GLM 5.3 and you don't have to pay API costs.
+
+​This is how you set it up:
+​1. Create a free account at openrouter.ai, go to Keys, and generate a new API key.
+​2. Open your local ~/.claude/settings.json file.
+​3. Point ANTHROPIC_BASE_URL to https://openrouter.ai/api
+​4. Paste your OpenRouter key under ANTHROPIC_AUTH_TOKEN (and leave ANTHROPIC_API_KEY blank).
+
+​You can use this "sandbox setup" to test out a concept for free before scaling or productionizing it with a paid model.
+
+Try this out and pls share in comments how it goes. Shoutout to Ed Donner for teaching this wonderful approach !!
