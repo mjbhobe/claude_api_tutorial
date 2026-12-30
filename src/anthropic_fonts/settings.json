@@ -7,6 +7,10 @@
     //"editor.fontLigatures": "'ss01', 'ss02', 'ss03', 'ss04', 'ss05', 'ss11', 'ss12', 'calt', 'dlig'",
     "editor.fontSize": 16.0,
     "editor.lineHeight": 1.65,
+    "terminal.integrated.fontFamily": "\"The Sans Mono-\", \"Intel One Mono\", \"SF Mono\", Consolas, \"Bitstream Vera Sans Mono\", \"The Sans Mono-\", Consolas, \"DejaVu Sans Mono\", \"SF Mono\", Consolas, monospace",
+    "terminal.integrated.lineHeight": 1.2,
+    "terminal.integrated.fontSize": 16.0,
+    "terminal.integrated.cwd": "${fileDirname}",
     "editor.formatOnPaste": true,
     "editor.formatOnSave": true,
     //"editor.fontWeight": 450,
@@ -22,10 +26,6 @@
     "editor.cursorBlinking": "smooth",
     "editor.smoothScrolling": true,
     "workbench.list.smoothScrolling": true,
-    "terminal.integrated.fontFamily": "\"The Sans Mono-\", \"Intel One Mono\", \"SF Mono\", Consolas, \"Bitstream Vera Sans Mono\", \"The Sans Mono-\", Consolas, \"DejaVu Sans Mono\", \"SF Mono\", Consolas, monospace",
-    "terminal.integrated.lineHeight": 1.2,
-    "terminal.integrated.fontSize": 16.0,
-    "terminal.integrated.cwd": "${fileDirname}",
     "terminal.integrated.smoothScrolling": true,
     "vsintellicode.modify.editor.suggestSelection": "automaticallyOverrodeDefaultValue",
     "files.exclude": {
@@ -82,18 +82,18 @@
             "editorIndentGuide.activeBackground1": "#525C70",
             "tree.indentGuidesStroke": "#323844",
             // default foreground text
-            "editor.foreground": "#B8BFC9",
-            "foreground": "#B8BFC9",
+            "editor.foreground": "#9AA2AE", //"#B8BFC9",
+            "foreground": "#9AA2AE", //"#B8BFC9",
         },
         "[*JetBrains New Dark*]": {
             // default foreground text
-            "editor.foreground": "#B8BFC9",
-            "foreground": "#B8BFC9",
+            "editor.foreground": "#9AA2AE", //"#B8BFC9",
+            "foreground": "#9AA2AE", //"#B8BFC9",
         },
         "[Visual Studio Dark]": {
             // default foreground text
-            "editor.foreground": "#B8BFC9",
-            "foreground": "#B8BFC9",
+            "editor.foreground": "#9AA2AE", //"#B8BFC9",
+            "foreground": "#9AA2AE", //"#B8BFC9",
         },
     },
     "editor.tokenColorCustomizations": {
